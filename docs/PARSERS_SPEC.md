@@ -12,10 +12,11 @@ This document defines how **Code My Resume (CMR)** extracts verified technical s
 | :--- | :--- | :--- | :--- |
 | **Node.js / TypeScript** | `package.json` | `name`, `dependencies`, curated `devDependencies`, `workspaces`, `scripts` | Built-in `json`. Recursively traverses npm/yarn `workspaces` globs (e.g., `apps/*`) and child-tier sub-manifests (`backend/`, `mobile/`) while ignoring build caches like `.next/`. |
 | **Python** | `pyproject.toml`, `requirements.txt` | `[project.dependencies]`, `[project.optional-dependencies]`, `[tool.poetry.dependencies]`, pinned reqs | Uses `tomllib` (3.11+) with `tomli` fallback on Python 3.10. |
-| **Android / JVM** | `build.gradle`, `build.gradle.kts`, `pom.xml` | `dependencies`, `ndk`, `compileSdk` / `targetSdk`, ProGuard/R8 flags | Regex/block parser (extracts SDK targets, R8 shrinking, native C++ deps). |
+| **Android / JVM** | `build.gradle`, `build.gradle.kts`, `pom.xml` | `dependencies`, `ndk`, `compileSdk` / `targetSdk`, ProGuard/R8 flags | Regex/XML block parser (extracts Spring/Kafka/Hibernate artifacts, SDK targets, R8 shrinking). |
 | **Flutter / Dart** | `pubspec.yaml` | `dependencies`, `dev_dependencies` | Uses `pyyaml`. |
-| **Go / Rust / PHP / .NET** | `go.mod`, `Cargo.toml`, `composer.json`, `*.csproj` | `require`, `[dependencies]`, `[workspace.members]`, `PackageReference` | TOML/JSON/XML/line parsers. |
-| **Monorepo Orchestrators** | `nx.json`, `turbo.json`, `pnpm-workspace.yaml` | `plugins`, `pipeline`/`tasks`, workspace globs, child `apps/*/project.json` | **Note:** Modern Nx (`nx v18+`) uses `plugins` + child `project.json` files and often omits a root `"projects"` key in `nx.json`. |
+| **Go / Rust / PHP / .NET** | `go.mod`, `Cargo.toml`, `composer.json`, `*.sln`, `*.csproj` | `require`, `[dependencies]`, `[workspace.members]`, `PackageReference`, solution projects | TOML/JSON/XML/line parsers (`*.sln` aggregates multi-project .NET repos). |
+| **Data, ML & Notebooks** | `dbt_project.yml`, `*.ipynb` | Imported Python packages + notebook Markdown cells | Parses JSON cells cleanly while stripping large cell image/binary outputs. |
+| **IaC & Monorepo Orchestrators** | `*.tf`, `Chart.yaml`, `ansible.cfg`, `nx.json`, `turbo.json`, `pnpm-workspace.yaml` | Providers/helm charts, `plugins`, workspace globs, child `apps/*/project.json` | Recognizes pure Terraform/Helm/Ansible repos without app manifests and modern Nx layouts (`!*-e2e`). |
 | **Container Runtimes** | `Dockerfile*` | `FROM <base-image>`, exposed ports, multi-stage builders | Extracts verified runtimes (`node:22-alpine`, `python:3.11-slim`). |
 
 ### 1.2 `devDependencies` Inclusion & `TAXONOMY_RULES`
@@ -86,6 +87,51 @@ TAXONOMY_RULES = {
     "pytest": ("Pytest", "Testing & QA"),
     "ruff": ("Ruff", "Testing & QA"),
 
+    # Java / JVM & Enterprise Corporate Backends
+    "spring-boot-starter-web": ("Spring Boot", "Backend & Distributed"),
+    "spring-boot-starter": ("Spring Boot", "Backend & Distributed"),
+    "hibernate-core": ("Hibernate ORM", "Databases & Data"),
+    "spring-kafka": ("Apache Kafka", "Backend & Distributed"),
+    "kafka-clients": ("Apache Kafka", "Backend & Distributed"),
+    "junit-jupiter": ("JUnit 5", "Testing & QA"),
+    "micrometer-core": ("Micrometer", "DevOps, Cloud & Deploy"),
+
+    # C# / .NET Enterprise
+    "microsoft.aspnetcore": ("ASP.NET Core", "Backend & Distributed"),
+    "microsoft.entityframeworkcore": ("Entity Framework Core", "Databases & Data"),
+    "mediatr": ("MediatR", "Backend & Distributed"),
+    "xunit": ("xUnit", "Testing & QA"),
+
+    # Go & Rust Services
+    "github.com/gin-gonic/gin": ("Gin", "Backend & Distributed"),
+    "github.com/gofiber/fiber": ("Fiber", "Backend & Distributed"),
+    "github.com/labstack/echo": ("Echo", "Backend & Distributed"),
+    "tokio": ("Tokio Async", "Backend & Distributed"),
+    "axum": ("Axum", "Backend & Distributed"),
+    "actix-web": ("Actix Web", "Backend & Distributed"),
+    "sqlx": ("SQLx", "Databases & Data"),
+
+    # Data Engineering, AI & ML
+    "pandas": ("pandas", "Machine Learning & AI"),
+    "scikit-learn": ("scikit-learn", "Machine Learning & AI"),
+    "pyspark": ("PySpark", "Machine Learning & AI"),
+    "langchain": ("LangChain", "Machine Learning & AI"),
+    "langgraph": ("LangGraph", "Machine Learning & AI"),
+    "openai": ("OpenAI SDK", "Machine Learning & AI"),
+    "transformers": ("Hugging Face Transformers", "Machine Learning & AI"),
+    "sqlalchemy": ("SQLAlchemy", "Databases & Data"),
+    "celery": ("Celery Distributed Tasks", "Backend & Distributed"),
+    "dbt-core": ("dbt", "Databases & Data"),
+
+    # IaC, Platform Engineering & Observability
+    "terraform": ("Terraform", "DevOps, Cloud & Deploy"),
+    "helm": ("Helm", "DevOps, Cloud & Deploy"),
+    "ansible": ("Ansible", "DevOps, Cloud & Deploy"),
+    "argocd": ("ArgoCD", "DevOps, Cloud & Deploy"),
+    "prometheus": ("Prometheus", "DevOps, Cloud & Deploy"),
+    "@opentelemetry/api": ("OpenTelemetry", "DevOps, Cloud & Deploy"),
+    "opentelemetry-api": ("OpenTelemetry", "DevOps, Cloud & Deploy"),
+
     # Python, Document Intelligence & Computer Vision
     "reportlab": ("ReportLab", "Document Intelligence"),
     "pdfplumber": ("pdfplumber", "Document Intelligence"),
@@ -130,7 +176,7 @@ CMR verifies disk structure before emitting architectural claims:
 ## 3. Infrastructure & Deployment Detector (`infra_detector.py`)
 
 Inspects deployment artifacts (never reading `.env` secrets) without assuming unverified orchestrators like Kubernetes:
-* **Containers & Serverless Run:** `Dockerfile*`, `docker-compose*.yml`, `cloudbuild.yaml`, `service.yaml` (Cloud Run), `k8s/`, `helm/`, `Chart.yaml`.
+* **Containers, IaC & Serverless Run:** `Dockerfile*`, `docker-compose*.yml`, `*.tf` (Terraform providers/modules), `ansible.cfg` / playbooks, `cloudbuild.yaml`, `service.yaml` (Cloud Run), `k8s/`, `helm/`, `Chart.yaml`, `argocd/`.
 * **Edge & Mobile CI/CD:** `vercel.json`, `netlify.toml`, `eas.json`, `app.json`, `app.config.*`, `.github/workflows/*.yml`, `fastlane/`, `android/app/build.gradle` (ProGuard/R8, NDK ABI/page alignment).
 * **Server, Reverse Proxy & Process Management:** `ecosystem.config.*` (PM2 process counts, EC2 `/home/ec2-user` hints), `*.nginx.conf`, `*SSL*.md` runbooks, `Procfile`.
 * **Cloud Services & FinOps:** Verified references to AWS (`EC2`, `RDS`, `ElastiCache`, `S3`, `CloudFront`), GCP (`Cloud Run`, `Pub/Sub`, `Secret Manager`, `FCM v1`), Redis TLS clusters, and PostgreSQL/PostGIS extensions.
@@ -165,9 +211,15 @@ Because multi-repo suites (`GJI/`, `RME/`, `GestureGame/`) hold `.git` inside ch
    * Runs `git remote -v` to detect `origin` vs `upstream` remotes and stores scrubbed `remote_urls` (passing through `sanitizer.py` first to strip any embedded HTTPS PAT tokens or private IPs/SSH hosts).
    * Runs `git branch -a` to enumerate all local and remote-tracking branches (`main`, `master`, `develop`, `remotes/origin/*`, excluding third-party `upstream/*` noise unless explicitly selected).
    * **Interactive vs Default Mode:** With `--interactive` on `cmr scan`, displays discovered remotes and branches so the user can choose specific branch(es) or scan **all** of them; in default non-interactive mode, respects `config.git.default_branch_scope` (`"all"` scans local + `origin/*` refs, or override via `--branch` / `--all-branches`).
-3. **Author Attribution:** Matches `git shortlog -s -e` across the selected branch scope case-insensitively against `CareerContext.git_author_emails` (including GitHub `*@users.noreply.github.com` aliases) and git config `user.email`.
-4. **Per-Repo Fork Filtering BEFORE Aggregation *(Critical)*:** Evaluates `user_commit_share_pct < min_user_commit_share_pct` (`5.0%`) **independently on each child `.git` repo before merging** into the parent `ProjectProfile`. Sub-repos failing this threshold are marked forked/excluded so a large embedded upstream fork (e.g., `12,000` upstream commits) cannot drag an authored sibling repo's aggregate commit share below `5%`.
-5. **Edge-Case & Language Weight Rules:** Gracefully skips newly initialized 0-commit repos, detached HEADs, and missing `git` binaries. Language weights (`ProjectProfile.languages: Dict[str, float]`) sum to `100.0%` by counting non-minified source lines per extension (excluding `*.min.js`, lockfiles, `node_modules`, build artifacts) across non-forked repos.
+3. **Author Attribution & Squash/Co-Authored Trails:**
+   * Matches `git shortlog -s -e` **and** parses `Co-authored-by:` commit trailers (`git log --format="%an <%ae>%n%b"`) across the selected branch scope case-insensitively against `CareerContext.git_author_emails` (including `*@users.noreply.github.com`) and git config `user.email`.
+   * Emits unmatched high-commit author entries (`name <email> (N commits)`) into `ProjectProfile.detected_author_candidates` (kept strictly local and scrubbed before cloud LLM calls) so `cmr init-context --interactive` prompts users about forgotten work/college emails.
+4. **Explicit `authorship_status` & Per-Repo Fork Filtering BEFORE Aggregation *(Critical)*:**
+   * Missing `.git` folders (`ZIP`, `SVN`, legacy archives) record `authorship_status = "no_git_history"` (`is_fork_or_low_authorship = False`) so valid codebases are **never** misclassified as forks simply because `user_commit_share_pct == 0.0`. Fresh repos with zero commits record `"empty_repo"`.
+   * On initialized repos with commits, evaluates `user_commit_share_pct < min_user_commit_share_pct` (`5.0%`) **independently on each child `.git` repo before merging** into the parent `ProjectProfile`. Only repos failing this check set `authorship_status = "low_authorship_fork"` and `is_fork_or_low_authorship = True` so an embedded upstream fork (`12,000` upstream commits) cannot drag an authored sibling repo below `5%`.
+5. **Repo Significance & Language Weight Rules:**
+   * Tracks `source_file_count`, `commit_count`, and `significance_score`; directories below `config.scanner.min_source_files` (`3`) are flagged low-signal so tutorial/scratch folders don't displace flagship projects.
+   * Language weights (`ProjectProfile.languages: Dict[str, float]`) sum to `100.0%` by counting non-minified source lines per extension (excluding `*.min.js`, lockfiles, `node_modules`, build artifacts) across non-forked repos.
 
 ---
 

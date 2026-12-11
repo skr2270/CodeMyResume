@@ -40,6 +40,7 @@ scanner:
     - apple-review-reply.md
     - apple-review-reply-5-1-1.md
   max_file_size_bytes: 262144   # 250 KB cap per doc before Map-Reduce
+  min_source_files: 3           # Deprioritizes trivial 1-2 file tutorial/sandbox repos
 
 doc_budget:
   full_file_max_chars: 8000

@@ -113,6 +113,7 @@ class ScannerConfig(BaseModel):
     ignore_dirs: List[str] = Field(default_factory=list)
     exclude_doc_files: List[str] = Field(default_factory=list)
     max_file_size_bytes: int = 262144
+    min_source_files: int = 3                       # Deprioritizes trivial 1-2 file tutorial/sandbox repos
 
 class DocBudgetConfig(BaseModel):
     full_file_max_chars: int = 8000
@@ -162,6 +163,13 @@ TopologyType = Literal[
     "unknown",
 ]
 
+AuthorshipStatus = Literal[
+    "verified_author",
+    "low_authorship_fork",
+    "no_git_history",
+    "empty_repo",
+]
+
 class DocChunkDigest(BaseModel):
     file_path: str
     tier: Literal["1A", "1B", "2"]
@@ -184,10 +192,15 @@ class ProjectProfile(BaseModel):
     manifest_paths: List[str] = Field(default_factory=list)
     remote_urls: List[str] = Field(default_factory=list)      # Sanitized via sanitizer.py
     branches_scanned: List[str] = Field(default_factory=list)
+    source_file_count: int = 0
+    commit_count: int = 0
+    significance_score: float = 0.0
 
     # Aggregated authorship & dates (from git_parser across all child .git roots)
+    authorship_status: AuthorshipStatus = "no_git_history"    # Missing git != fork
     is_fork_or_low_authorship: bool = False
     user_commit_share_pct: float = 0.0
+    detected_author_candidates: List[str] = Field(default_factory=list)  # Scrubbed before Cloud LLM
     first_commit_date: Optional[str] = None
     last_commit_date: Optional[str] = None
 
@@ -211,6 +224,11 @@ class ProjectProfile(BaseModel):
 ### 3.2 `CareerContext` (`career_context.yaml` — Timeline & Human Grounding)
 
 ```python
+class RoleProgression(BaseModel):
+    role_title: str
+    start_date: str
+    end_date: str = "Present"
+
 class EmploymentAnchor(BaseModel):
     id: str
     organization: str
@@ -218,6 +236,7 @@ class EmploymentAnchor(BaseModel):
     location: str
     start_date: str
     end_date: str = "Present"
+    role_progression: List[RoleProgression] = Field(default_factory=list)  # Internal promotions at one org
     engagement_type: str = "Full-Time / Contract"
     mapped_project_dirs: List[str] = Field(default_factory=list)
     project_groups: Dict[str, List[str]] = Field(default_factory=dict)
@@ -226,6 +245,7 @@ class EmploymentAnchor(BaseModel):
     non_code_impacts: List[str] = Field(default_factory=list)
     anonymize_employer: bool = False
     anonymized_label: Optional[str] = None                          # e.g., "Confidential FinTech Client" (vs excluded_directories which drops completely)
+    confidential_terms: List[str] = Field(default_factory=list)       # Brand aliases, domains & codenames scrubbed pre-LLM
 
 class EducationEntry(BaseModel):
     degree: str
@@ -244,9 +264,11 @@ class CareerContext(BaseModel):
     email: str
     linkedin_url: Optional[str] = None
     github_username: Optional[str] = None
+    work_authorization: Optional[str] = None                          # Fair-hiring safe location/remote status (never DOB/photo)
     git_author_emails: List[str] = Field(default_factory=list)
     excluded_directories: List[str] = Field(default_factory=list)
     denied_claims: List[str] = Field(default_factory=list)
+    confidential_terms: List[str] = Field(default_factory=list)
     ai_workflow_note: Optional[str] = None
     max_flagship_projects: int = 6
     employment_anchors: List[EmploymentAnchor] = Field(default_factory=list)
@@ -263,6 +285,7 @@ class ExperienceBullet(BaseModel):
     text: str                                       # XYZ-formula accomplishment text
     sub_bullets: List[str] = Field(default_factory=list)
     source_projects: List[str] = Field(default_factory=list)  # Enables bullet-level topology checks
+    locked: bool = False                            # Preserved verbatim during `cmr generate --preserve-locked`
 
 class ExperienceBlock(BaseModel):
     anchor_id: str
@@ -270,8 +293,10 @@ class ExperienceBlock(BaseModel):
     role_title: str
     date_range: str
     location: str
+    role_progression: List[RoleProgression] = Field(default_factory=list)
     tagline: Optional[str] = None
     bullets: List[ExperienceBullet] = Field(default_factory=list)
+    locked: bool = False
 
 class FlagshipProjectCard(BaseModel):
     name: str
@@ -303,6 +328,7 @@ class ContactInfo(BaseModel):
     linkedin_url: Optional[str] = None
     github_url: Optional[str] = None
     location: str
+    work_authorization: Optional[str] = None
 
 class CompetencyCategory(BaseModel):
     category: str                                   # e.g., "Backend & Distributed"
@@ -331,18 +357,20 @@ class ResumeAST(BaseModel):
 
 ### 4.1 `context_merger.py` Resolution & Ordering Semantics
 * **Reverse-Chronological Experience Sorting:** Regardless of the order in `career_context.yaml`, `context_merger.py` sorts `experiences` strictly reverse-chronologically (`end_date == "Present"` first, then descending `end_date` / `start_date`).
-* **Employer Confidentiality Semantics (`anonymize_employer` vs. `excluded_directories`):**
+* **Employer Confidentiality Semantics (`anonymize_employer` vs. `excluded_directories` vs. `confidential_terms`):**
   * Entries/paths in `CareerContext.excluded_directories` are **dropped completely** from `ResumeAST`.
   * An `EmploymentAnchor` with `anonymize_employer: true` retains its verified dates and technical highlights while deterministically replacing `organization` with `anonymized_label` (default: `"Confidential Enterprise Client"`), suppressing real org hints across all exporters.
+  * Terms listed in `confidential_terms` (aliases, internal domains, codenames) are scrubbed by `sanitizer.py` to `[REDACTED_CLIENT]` **prior** to Cloud LLM synthesis.
+* **Promotions & Locked Bullets:** Nested promotions inside one company use `role_progression` rather than repeating employer blocks, and `--preserve-locked` merges prior `.cmr/resume_ast.json` entries marked `locked: true` verbatim while regenerating only new/unlocked projects.
 * **Orphan Scanned Project Rule:** Any scanned, non-forked `ProjectProfile` neither assigned to an `EmploymentAnchor.mapped_project_dirs` nor listed in `excluded_directories` emits a `rich` console notice and routes automatically into `ResumeAST.flagship_projects` (capped at `CareerContext.max_flagship_projects`) / an `"Independent & Open-Source Projects"` group so work never vanishes silently.
 
 ### 4.2 Multi-Repo Scanner & 4-Pattern Grouping Strategy (`cmr.scanner`)
 
 To handle every real-world developer layout without fragmenting full-stack products:
 
-1. **Top-Down In-Place Pruning (`walker.py`):** Mutates `dirs[:]` in `os.walk(root, topdown=True)` before descending into dependency/build caches (`node_modules`, `.git`, `.venv`, `venv`, `env`, `.yarn`, `build`, `dist`, `.gradle`, `.next`, `.nuxt`, `.expo`, `.turbo`, `out`, `coverage`, `target`, `vendor`, `Pods`, `.bundle`, `.dart_tool`, `__pycache__`) and scratch folders (`temp`, `vault`, `baseline`, `appstore-screenshots`, `.agents`).
+1. **Top-Down In-Place Pruning (`walker.py`):** Mutates `dirs[:]` in `os.walk(root, topdown=True)` before descending into dependency/build caches (`node_modules`, `.git`, `.venv`, `venv`, `env`, `.yarn`, `build`, `dist`, `.gradle`, `.next`, `.nuxt`, `.expo`, `.turbo`, `out`, `coverage`, `target`, `vendor`, `Pods`, `.bundle`, `.dart_tool`, `__pycache__`) and scratch folders (`temp`, `vault`, `baseline`, `appstore-screenshots`, `.agents`). Computes `source_file_count` and `significance_score` to deprioritize trivial 1–2 file tutorial directories below `scanner.min_source_files`.
 2. **4-Pattern Project & Workspace Grouping (`detector.py`):**
-   * **Pattern A — Standalone Repo:** Single `.git` + root manifest (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `composer.json`, `pubspec.yaml`, `pom.xml`).
+   * **Pattern A — Standalone Repo:** Single `.git` and/or standalone ecosystem marker (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`, `composer.json`, `pubspec.yaml`, `pom.xml`, `build.gradle*`, `*.sln`, `*.csproj`, pure IaC `main.tf` / `Chart.yaml`, or `dbt_project.yml` / non-trivial `*.ipynb` workspace).
    * **Pattern B — Workspace Monorepo (`UWA`, `HC`):** Single root `.git` and/or root `package.json` with `workspaces` (`apps/*`, `packages/*`), `nx.json`, `turbo.json`, `pnpm-workspace.yaml`, or unprefixed multi-tier child directories (`backend/`, `mobile/`, `web/`, `portal/`, `admin/`). Child manifests automatically aggregate into the parent `ProjectProfile`.
    * **Pattern C — Nested-`.git` Product Suite (`GJI`, `RME`):** Umbrella folder lacking a root `.git` that holds `*.code-workspace` and/or sibling `.git` subdirectories matching role patterns (`^(.*[-_])?(backend|api|server|portal|web|frontend|admin|mobile|react-native|app|ios|android)$`). Grouped into one `ProjectProfile` while tracking all nested repo paths in `workspace_repos_scanned`.
    * **Pattern D — Multi-Platform Sibling Umbrella (`GestureGame`):** Umbrella directory lacking root `.git`, `package.json`, or `.code-workspace`, yet immediately containing `2+` distinct platform sub-repos (e.g., `FluxRush/` web + `FluxRushMobile/` native). Collapsed cleanly into one umbrella `ProjectProfile`.

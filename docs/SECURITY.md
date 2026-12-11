@@ -7,7 +7,7 @@
 ## 1. Core Security & Privacy Principles
 
 1. **Local-First & Zero Telemetry:** CMR does not phone home, collect telemetry, or upload repositories to third-party servers.
-2. **Offline-First `cmr scan`:** Default scanning (`cmr scan`) executes 100% locally with zero outbound network requests unless `--summarize` is explicitly enabled.
+2. **Offline-First & Zero Business-Code Ingestion (`cmr scan`):** Default scanning (`cmr scan`) executes 100% locally using lazy imports (never importing `google-genai` or `httpx` in offline mode), reads only manifests, deployment configs, git metadata, notebook markdown/imports, and `*.md` files—never opening business-logic `.ts`/`.py`/`.java` source bodies. Run `cmr scan --audit-access` to print an exact read-only manifest of touched filepaths for corporate InfoSec review.
 3. **Strict Zero-Read File Blocklist:** Credential files, private keys, and runtime environment files are never opened or parsed:
    * `.env`, `.env.*` *(only `.env.example` / `.env.template` are parsed—strictly extracting `line.split("=", 1)[0]` key names and discarding values after `=` so accidental default passwords never ingest)*
    * `*.pem`, `*.key`, `*.p12`, `*.keystore`, `*.jks`
@@ -35,6 +35,7 @@
 | **JWTs & Bearer Headers** | `eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+` and `Authorization: Bearer ...` | `[REDACTED_JWT]` |
 | **Database Connection URIs** | `postgres(ql)?://[^:]+:[^@]+@`, `mongodb(\+srv)?://[^:]+:[^@]+@`, `redis(s)?://[^@]*@` | `[REDACTED_URI]` |
 | **SSH / Private Host Commands** | `ssh root@...`, `scp ...@...:` | `[REDACTED_SSH]` |
+| **Confidential Aliases & Domains** | Brand short-names, internal staging hostnames, and client codenames configured in `confidential_terms` (`CareerContext` / `EmploymentAnchor`) | `[REDACTED_CLIENT]` |
 
 ---
 

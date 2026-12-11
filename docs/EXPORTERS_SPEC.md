@@ -10,10 +10,11 @@ All exporters in `src/cmr/exporters/` **must be pure, stateless renderers**. The
 2. **Pre-Sanitized Input Guarantee:** `validator.py` runs before any exporter executes, ensuring zero leaked IPs, API tokens, excluded directories, or `[REDACTED_*]` placeholders exist inside `ResumeAST`.
 3. **Neutral Academic & Chronological Discipline:**
    * All exporters omit education `start_date` ("from" dates) by default per ATS best practices—rendering only `Expected` completion dates for ongoing degrees (`Expected: 2026 / 2027`) and concise graduation dates for completed degrees (`Graduated: April 2022`).
-   * `experiences` always render strictly reverse-chronologically (populated and sorted in `context_merger.py`).
-4. **Optional Metadata Rendering (`ai_workflow_note` & `certifications`):**
+   * `experiences` always render strictly reverse-chronologically (populated and sorted in `context_merger.py`), grouping multi-role promotions inside one employer (`ExperienceBlock.role_progression`) without repeating company headers.
+4. **Optional Metadata, Fair-Hiring Defaults & ATS Sequence:**
    * `ResumeAST.ai_workflow_note` (when non-empty) appends concisely to the closing sentence of the Professional Summary / GitHub *About Me* / LinkedIn *About* without bloating bullet lists.
    * `ResumeAST.certifications` (when non-empty) renders as a compact single-block **CERTIFICATIONS** section cleanly below **EDUCATION** (suppressed automatically when empty).
+   * `ContactInfo.work_authorization` (when set) renders concisely on the contact subtitle line; exporters **never** emit discriminatory personal fields (DOB, photo, marital status, street address).
 
 ---
 
@@ -47,7 +48,8 @@ All exporters in `src/cmr/exporters/` **must be pure, stateless renderers**. The
 3. **Dynamic Job-Header Column Sizing:** Calculate right-column width per `ExperienceBlock` using `pdfmetrics.stringWidth(right_text, font_name, font_size) + 8.0` so long date/location headers (e.g., `"June 2019 – September 2020 | Hyderabad & Bangalore"`) never wrap their final city word onto a second orphan line.
 4. **Unicode TTF & Font-Family Registration:**
    * Bundle all four OFL/Apache TrueType weights (`Regular`, `Bold`, `Italic`, `BoldItalic` for `Inter` / `DejaVuSans`) in `src/cmr/assets/fonts/` (shipped via `[tool.setuptools.package-data]`) and bind them via `pdfmetrics.registerFontFamily(...)` so inline `<b>`/`<i>` markup inside ReportLab `Paragraph` blocks renders accurately without silently dropping to Helvetica. Provide WinAnsi sanitization if Type1 fallback mode is explicitly requested—preventing black box (`■`) glyph failures on `₹`, em-dashes, or symbols.
-5. **Active Clickable Annotations:** Email (`mailto:`), LinkedIn, and GitHub header links render as ReportLab `<a href="...">` annotations verified via `pdfplumber`.
+* **Active Clickable Annotations:** Email (`mailto:`), LinkedIn, and GitHub header links render as ReportLab `<a href="...">` annotations verified via `pdfplumber`.
+* **ATS Sequential Reading-Order Guarantee:** Layout `Table` rows (competency matrix, job headers, education) must emit characters in strict top-to-bottom logical reading order in `pdfplumber` `page.extract_text()`—never interleaving independent column streams.
 6. **Footer Callback Isolation:** `onFirstPage` and `onLaterPages` render subtle footer text at `y <= 18 pt` (ReportLab bottom-up origin), cleanly separated below `bottomMargin = 34 pt`.
 
 ### 3.3 Two-Pass Density & Balance Calibration

@@ -20,18 +20,18 @@ flowchart LR
 - [x] Packaging metadata in `pyproject.toml` & `requirements.txt` (`src`-layout `packages.find`, `package-data`, `google-genai`, `pdfplumber`, `httpx`, Python 3.10 `tomli`, `[dev]` & `[llms]` extras).
 - [x] Complete specifications & starter templates (`PRD.md`, `ARCHITECTURE.md`, `PARSERS_SPEC.md`, `EXPORTERS_SPEC.md`, `PROMPT_ENGINEERING.md`, `SECURITY.md`, `TESTING_AND_QA.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `config.yaml`, `career_context.example.yaml`, `.env.example`).
 - [ ] Populate `src/cmr/` package skeleton, bundled TTF fonts (`src/cmr/assets/fonts/`), `tests/conftest.py`, and Pydantic v2 schemas in `src/cmr/models.py` (`ProjectProfile`, `CareerContext`, `ResumeAST`).
-- [ ] `src/cmr/scanner/walker.py` & `detector.py`: Pruned `os.walk` traversal + all 4 workspace/multi-`.git` suite patterns (`UWA`, `HC`, `RME`, `GJI`, `GestureGame`).
-- [ ] `src/cmr/parsers/manifest_parser.py`: Workspaces-aware manifest parser + `devDependencies` + expanded `TAXONOMY_RULES` (`tomli`, `package.json`, `build.gradle`, `go.mod`, `Cargo.toml`, `Dockerfile`).
-- [ ] `src/cmr/parsers/topology_detector.py` & `infra_detector.py`: Structural classifier (Nx/microservices vs. `app.module.ts` modular monolith) + Docker/Cloud Run/EC2/PM2/Nginx/EAS detection.
-- [ ] `src/cmr/parsers/doc_parser.py`, `sanitizer.py` & `git_parser.py`: Offline full-file `*.md` extractor + heading chunking, pre-persistence secret/IP redaction (version-safe IPv4), and multi-`.git` authorship share aggregation.
-- [ ] CLI Step 1 (`cmr scan`) emitting `.cmr/scan_report.json` + offline test suite (`tests/test_scanner.py`, `tests/test_parsers.py`).
+- [ ] `src/cmr/scanner/walker.py` & `detector.py`: Pruned `os.walk` traversal, `min_source_files` significance scoring, and all 4 workspace/multi-`.git` suite patterns (plus standalone Maven/Gradle, `.sln`/`.csproj`, Terraform/Helm, and `dbt`/Jupyter roots).
+- [ ] `src/cmr/parsers/manifest_parser.py`: Workspaces-aware manifest parser + `devDependencies` + expanded `TAXONOMY_RULES` across JS/TS, Python, Java/Spring, C#/.NET, Go/Rust, IaC, and Data/ML.
+- [ ] `src/cmr/parsers/topology_detector.py` & `infra_detector.py`: Structural classifier (Nx/microservices vs. `app.module.ts` modular monolith) + Docker/Terraform/Helm/Cloud Run/EC2/PM2/Nginx/EAS detection.
+- [ ] `src/cmr/parsers/doc_parser.py`, `sanitizer.py` & `git_parser.py`: Offline full-file `*.md` & `*.ipynb` extractor, pre-persistence secret/IP/`confidential_terms` redaction, `Co-authored-by:` trails, explicit `authorship_status` (`no_git_history` vs `low_authorship_fork`), unmatched author hints, and per-repo fork filtering.
+- [ ] CLI Step 1 (`cmr scan` + `--audit-access` + `--branch`/`--all-branches`/`--interactive`) emitting `.cmr/scan_report.json` with lazy offline imports + offline test suite (`tests/test_scanner.py`, `tests/test_parsers.py`).
 
 ---
 
 ## Phase 2: Scan-Bootstrapped & Hybrid Context, Synthesis & Stateless Exporters (`v0.2.0`)
 - [ ] `cmr init-context`: Supports optional `--from-scan` *(discovered profiles, git dates, `project_groups`, `candidate_org_hints`)*, optional `--from-notes` *(brag doc / legacy resume import)*, and standalone hybrid templates (`manual_highlights`, `verified_stack_overrides`) + `.cmr/career_context.schema.json`.
-- [ ] `src/cmr/engine/summarizer.py`, `context_merger.py` & `llm_client.py`: Optional `.cmr/cache/` SHA-256 Map-Reduce chunk summarization + context/hybrid merger + `google-genai` / Ollama / OpenAI / Anthropic client with structured JSON repair loop.
-- [ ] `src/cmr/engine/validator.py`: Bullet-level `source_projects` topology check (plus unscanned NDA highlight grounding), allowlist (`verified_stack_overrides`) + `denied_claims` guard, secret/IP leak verification, metric grounding, and LinkedIn cap check.
+- [ ] `src/cmr/engine/summarizer.py`, `context_merger.py` & `llm_client.py`: Optional `.cmr/cache/` SHA-256 Map-Reduce chunk summarization + context/hybrid merger (`role_progression`, `--preserve-locked`, orphan routing) + `google-genai` / Ollama / OpenAI / Anthropic client with structured JSON repair loop.
+- [ ] `src/cmr/engine/validator.py`: Bullet-level `source_projects` topology check (plus unscanned NDA highlight grounding), allowlist (`verified_stack_overrides`) + `denied_claims` / `confidential_terms` guard, secret/IP leak verification, metric grounding, typo diagnostics, and LinkedIn cap check.
 - [ ] Stateless exporters driven strictly by `ResumeAST` (`.cmr/resume_ast.json`) per `docs/EXPORTERS_SPEC.md`:
   * `markdown_exporter.py` (ATS-optimized Markdown)
   * `html_exporter.py` (Continuously flowing `@page` HTML)

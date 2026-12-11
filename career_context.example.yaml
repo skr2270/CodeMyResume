@@ -9,8 +9,9 @@ phone: "+1 555-019-2834"
 email: "alex@example.dev"
 linkedin_url: "https://www.linkedin.com/in/alex-rivera-dev"
 github_username: "alexriveradev"
+work_authorization: "Open to Remote / Hybrid"
 
-# Emails matched against `git shortlog` and child `.git` repos to filter forked codebases
+# Emails matched against `git shortlog` and child `.git` repos (including Co-authored-by)
 git_author_emails:
   - "alex@example.dev"
   - "alexriveradev@users.noreply.github.com"
@@ -19,6 +20,10 @@ git_author_emails:
 excluded_directories:
   - "legacy-archive-repo"
   - "confidential-client-poc"
+
+# Aliases, internal domains, or codenames scrubbed to [REDACTED_CLIENT] BEFORE cloud LLM calls
+confidential_terms:
+  - "internal.acmecorp.net"
 
 # Explicit denylist blocking stale resume claims or disallowed framework extrapolations
 denied_claims:
@@ -60,6 +65,10 @@ employment_anchors:
     location: "Bengaluru, India (Hybrid)"
     start_date: "January 2022"
     end_date: "April 2024"
+    # Optional promotion progression inside the same company:
+    # role_progression:
+    #   - { role_title: "Senior Backend Engineer", start_date: "April 2023", end_date: "April 2024" }
+    #   - { role_title: "Software Engineer", start_date: "January 2022", end_date: "March 2023" }
     engagement_type: "Full-Time"
     mapped_project_dirs: []
     verified_stack_overrides: ["Java 17", "Spring Boot", "Apache Kafka", "PostgreSQL"]

@@ -41,6 +41,7 @@ Recursively scans a local projects directory deterministically offline and gener
 | `--branch`, `-b` | `None` | Inspect specific git branch(es) reported by `git branch -a` instead of default `git.default_branch_scope`. |
 | `--all-branches` | `False` | Enumerate `git remote -v` + `git branch -a` and include commits across all discovered local & `origin` branches. |
 | `--interactive`, `-i` | `False` | Display `git remote -v` and `git branch -a` per repo so the user can choose specific branches/remotes or scan all. |
+| `--audit-access` | `False` | Print an exact read-only manifest of config/doc filepaths CMR would read without writing `.cmr/` or importing network libs (InfoSec review). |
 | `--dry-run` | `False` | With `--summarize`, print estimated token counts and cost without invoking cloud LLM APIs. |
 
 ### 3.2 `cmr init-context` *(Phase 2 — `v0.2.0`)*
@@ -49,7 +50,7 @@ Bootstraps a pre-populated `.cmr/career_context.yaml` from scan results, existin
 | Flag | Default | Description |
 | :--- | :--- | :--- |
 | `--from-scan` | `.cmr/scan_report.json` *(optional)* | If present, pre-populates project mappings, git dates, and `candidate_org_hints`. If absent, emits a standalone/hybrid template ready for manual role highlights. |
-| `--from-notes` | `None` | Optional path to a personal brag doc (`.md`/`.txt`) or legacy resume (`.md`/`.pdf`, parsed offline via `pdfplumber` and scrubbed via `sanitizer.py`) to draft `manual_highlights` without scanning proprietary code. |
+| `--from-notes` | `None` | Optional path to a brag doc (`.md`/`.txt`), legacy resume (`.pdf` via `pdfplumber`), or GitHub/GitLab/Jira PR/ticket CSV/JSON export to draft `manual_highlights` offline and scrubbed via `sanitizer.py`. |
 | `--output`, `-o` | `.cmr/career_context.yaml` | Destination YAML file to review and customize. |
 | `--config`, `-c` | `config.yaml` | Global defaults YAML file. |
 | `--interactive` | `False` | Prompt interactively for employment anchor bounds and excluded folders. |
@@ -67,6 +68,7 @@ Merges `scan_report.json` *(when present)* + `career_context.yaml` (including un
 | `--pages` | `2` | Target PDF page budget (`1` or `2`). |
 | `--page-size` | `A4` | Paper geometry (`A4` or `LETTER`), overriding `config.yaml`. |
 | `--validate-only` | `False` | Re-run `validator.py` + exporters against an existing `.cmr/resume_ast.json` without invoking an LLM. |
+| `--preserve-locked` | `False` | Re-use existing `.cmr/resume_ast.json` entries marked `locked: true` verbatim while regenerating only new/unlocked projects. |
 | `--dry-run` | `False` | Print sanitized context token/cost estimate without calling cloud LLM APIs. |
 | `--strict` | `True` | Fail non-zero if `validator.py` flags any topology, secret, or LinkedIn char-limit violation. |
 
@@ -134,6 +136,7 @@ scanner:
     - apple-review-reply.md
     - apple-review-reply-5-1-1.md
   max_file_size_bytes: 262144
+  min_source_files: 3
 
 doc_budget:
   full_file_max_chars: 8000
@@ -175,11 +178,14 @@ phone: "+1 555-019-2834"
 email: "alex@example.dev"
 linkedin_url: "https://www.linkedin.com/in/alex-rivera-dev"
 github_username: "alexriveradev"
+work_authorization: "Open to Remote / Hybrid"
 git_author_emails:
   - "alex@example.dev"
   - "alexriveradev@users.noreply.github.com"
 excluded_directories:
   - "legacy-archive-repo"
+confidential_terms:
+  - "internal.acmecorp.net"
 denied_claims:
   - "Keycloak"
   - "Kubernetes"
@@ -247,3 +253,5 @@ education:
 4. `pdf_exporter.py` outputs a balanced PDF matching `target_pages` on `A4` or `LETTER` with active hyperlinks, zero black-box glyph failures, $\ge 88\%$ Page 1 proportional fill, and $\ge 65\%$ final-page fill.
 5. `linkedin_exporter.py` guarantees every generated block passes LinkedIn's `220` / `2,600` / `2,000` / `50` platform constraints.
 6. Hybrid / Context-Only mode (`cmr generate` with `--scan` absent or an `EmploymentAnchor` having `mapped_project_dirs: []` + `manual_highlights`) compiles a valid `ResumeAST` cleanly without crashing or fabricating unverified tools.
+7. Non-git archives (`no_git_history`) are never falsely downgraded to `low_authorship_fork`; `Co-authored-by:` trails attribute commits accurately; `confidential_terms` scrub cleanly to `[REDACTED_CLIENT]` prior to Cloud LLM synthesis.
+8. Default `cmr scan` executes offline with lazy LLM imports (`--audit-access` verified), and `pdf_exporter.py` outputs preserve exact top-to-bottom plain-text ATS reading order in `pdfplumber`.

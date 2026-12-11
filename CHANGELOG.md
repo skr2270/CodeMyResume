@@ -7,7 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ## [Unreleased]
 
 ### Added
-- **Git Remote/Branch Selection, Confidentiality Semantics & Sanitizer Coverage:**
+- **Enterprise Stacks, Authorship Safeguards & Confidentiality Hardening:**
+  - Added `authorship_status` (`verified_author | low_authorship_fork | no_git_history | empty_repo`) so non-git ZIP/SVN archives are never flagged as forks, `Co-authored-by:` commit trailer parsing, and local `detected_author_candidates` hints (`docs/ARCHITECTURE.md`, `docs/PARSERS_SPEC.md`).
+  - Expanded standalone root discovery & `TAXONOMY_RULES` for Java/Spring Boot, C#/.NET, Go/Rust web frameworks, Terraform/Helm/Ansible IaC, and Data/ML (`dbt_project.yml`, `*.ipynb`).
+  - Added pre-LLM `confidential_terms` redaction (`[REDACTED_CLIENT]`), lazy offline LLM imports + `cmr scan --audit-access` for corporate InfoSec transparency, multi-promotion `role_progression`, `locked: true` (`--preserve-locked`) bullet preservation, optional `work_authorization`, `min_source_files` noise filtering, and `pdfplumber` sequential ATS reading-order validation (`Fixtures H–J` in `docs/TESTING_AND_QA.md`).
+- **Git Remote/Branch Selection, Confidentiality Semantics & Sanitizer Coverage (`825c9da`):**
   - Added `git remote -v` + `git branch -a` discovery and interactive/all-branch selection to both `git_parser.py` (`cmr scan`) and `cmr diff` (`main`/`master`/multi-branch API & local resolution + `GITHUB_TOKEN`), stripping embedded credentials via `sanitizer.py`.
   - Extended `sanitizer.py` to scrub `--from-notes`, `manual_highlights`, `non_code_impacts`, and `git remote -v`; added `anonymized_label` semantics, orphan repo routing, reverse-chronological sorting, `TAXONOMY_RULES` field routing, `Tuple[str, str]` config validation, and `ai_workflow_note` / `certifications` rendering specs.
 - **Hybrid Corporate / NDA Role Support (`85e7c8a`):**
