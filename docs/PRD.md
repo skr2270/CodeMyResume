@@ -19,6 +19,7 @@
 | **Lead Full-Stack / Founding Engineer** | Owns frontend, mobile, backend, infra, and business ops, but changelogs skew bullets toward recent hotfixes or one layer. | Polyglot workspace grouping + Tier 1A/1B/2 anti-recency weighting + `career_context.yaml` non-code leadership inputs. |
 | **Senior Backend / Systems Architect** | Misclassification between distributed microservices vs. modular monoliths; outdated legacy skills creeping in from old resumes. | `topology_detector.py` structural verification + `validator.py` legacy-claim leak guards. |
 | **Fractional CTO / Independent Consultant** | Needs to group multiple client repos cleanly (e.g., mobile app + logistics CLI under one brand) and hide sensitive/unverifiable employers. | `project_groups`, `anonymize_employer`, `denied_claims`, and `excluded_directories` inside `career_context.yaml`. |
+| **Corporate / Enterprise Hybrid Engineer** | Cannot install CLI tools on locked-down work laptops or export proprietary company repos due to IT/DLP/NDA rules. | Runs CMR safely on personal hardware combining `manual_highlights` + `verified_stack_overrides` ("brag doc" notes) for NDA day jobs with optional scanned personal/OSS repos. |
 | **Open-Source / Privacy-Conscious Developer** | Refuses to upload proprietary code or production runbooks to third-party SaaS resume websites. | 100% offline-first CLI scanning, `sanitizer.py` IP/token redaction, `.cmr/cache/` incremental hashing, and optional local **Ollama** inference. |
 
 ---
@@ -40,21 +41,22 @@ Recursively scans a local projects directory deterministically offline and gener
 | `--dry-run` | `False` | With `--summarize`, print estimated token counts and cost without invoking cloud LLM APIs. |
 
 ### 3.2 `cmr init-context` *(Phase 2 — `v0.2.0`)*
-Bootstraps a pre-populated `.cmr/career_context.yaml` from scan results and emits `.cmr/career_context.schema.json` for editor validation.
+Bootstraps a pre-populated `.cmr/career_context.yaml` from scan results, existing brag-doc/resume notes, or a standalone hybrid template, and emits `.cmr/career_context.schema.json` for editor validation.
 
 | Flag | Default | Description |
 | :--- | :--- | :--- |
-| `--from-scan` | `.cmr/scan_report.json` | Input scan report used to pre-populate project mappings, git dates, and `candidate_org_hints`. |
+| `--from-scan` | `.cmr/scan_report.json` *(optional)* | If present, pre-populates project mappings, git dates, and `candidate_org_hints`. If absent, emits a standalone/hybrid template ready for manual role highlights. |
+| `--from-notes` | `None` | Optional path to a personal brag doc (`.md`/`.txt`) or legacy resume (`.md`/`.pdf`) to draft `manual_highlights` without scanning proprietary code. |
 | `--output`, `-o` | `.cmr/career_context.yaml` | Destination YAML file to review and customize. |
 | `--config`, `-c` | `config.yaml` | Global defaults YAML file. |
 | `--interactive` | `False` | Prompt interactively for employment anchor bounds and excluded folders. |
 
 ### 3.3 `cmr generate` *(Phase 2 — `v0.2.0`)*
-Merges `scan_report.json` + `career_context.yaml`, synthesizes & validates `ResumeAST`, and renders requested export targets.
+Merges `scan_report.json` *(when present)* + `career_context.yaml` (including unscanned NDA corporate `manual_highlights`), synthesizes & validates `ResumeAST`, and renders requested export targets.
 
 | Flag | Default | Description |
 | :--- | :--- | :--- |
-| `--scan` | `.cmr/scan_report.json` | Verified scan report JSON. |
+| `--scan` | `.cmr/scan_report.json` *(optional)* | Verified scan report JSON. Optional in Hybrid / Context-Only mode when roles supply `manual_highlights` & `verified_stack_overrides`. |
 | `--context` | `.cmr/career_context.yaml` | User-reviewed career context YAML. |
 | `--config`, `-c` | `config.yaml` | Global LLM provider, taxonomy overrides, and PDF density settings. |
 | `--output`, `-o` | `./output` | Output directory for generated resume, GitHub, and LinkedIn files. |
@@ -188,6 +190,20 @@ employment_anchors:
     mapped_project_dirs: ["nova-platform"]
     anonymize_employer: false
 
+  # Example unscanned / NDA-protected corporate role (runs on personal laptop without company repo access)
+  - id: enterprise_day_job
+    organization: "FinCore Enterprise Systems"
+    role_title: "Senior Backend Engineer"
+    location: "Bengaluru, India (Hybrid)"
+    start_date: "January 2022"
+    end_date: "April 2024"
+    engagement_type: "Full-Time"
+    mapped_project_dirs: []
+    verified_stack_overrides: ["Java 17", "Spring Boot", "Apache Kafka", "PostgreSQL"]
+    manual_highlights:
+      - "Engineered high-throughput ledger reconciliation service processing 50k+ daily settlements with idempotent Kafka consumers"
+    anonymize_employer: false
+
   - id: advisory_ventures
     organization: "Independent Ventures & Client Engagements"
     role_title: "Fractional CTO & Solutions Consultant"
@@ -223,3 +239,4 @@ education:
 3. `sanitizer.py` guarantees zero public IPv4s, `.env` secrets, or API keys reach `.cmr/scan_report.json`, `.cmr/cache/`, or cloud LLM prompts.
 4. `pdf_exporter.py` outputs a balanced PDF matching `target_pages` on `A4` or `LETTER` with active hyperlinks, zero black-box glyph failures, $\ge 88\%$ Page 1 proportional fill, and $\ge 65\%$ final-page fill.
 5. `linkedin_exporter.py` guarantees every generated block passes LinkedIn's `220` / `2,600` / `2,000` / `50` platform constraints.
+6. Hybrid / Context-Only mode (`cmr generate` with `--scan` absent or an `EmploymentAnchor` having `mapped_project_dirs: []` + `manual_highlights`) compiles a valid `ResumeAST` cleanly without crashing or fabricating unverified tools.

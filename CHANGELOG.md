@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ## [Unreleased]
 
 ### Added
+- **Hybrid Corporate / NDA Role Support:**
+  - Added `EmploymentAnchor.manual_highlights` & `EmploymentAnchor.verified_stack_overrides` (`docs/ARCHITECTURE.md`, `career_context.example.yaml`), optional `--scan` on `cmr generate` + `--from-notes` on `cmr init-context` (`docs/PRD.md`), unscanned role validation (`docs/PROMPT_ENGINEERING.md`), `Fixture G` (`docs/TESTING_AND_QA.md`), and explicit IT/DLP/NDA boundary guidance (`docs/SECURITY.md`, `README.md`), plus Phase 3 public GitHub read-only scanning (`cmr scan --github`) in `docs/ROADMAP.md`.
 - **Pre-Implementation Specification, Hygiene & Export Contract Completion:**
   - [`docs/EXPORTERS_SPEC.md`](./docs/EXPORTERS_SPEC.md): Dedicated specification for ATS Markdown, Two-Pass ReportLab PDF (`A4`/`LETTER`, dynamic column widths, bundled TTF handling, proportional `pdfplumber` coordinates), continuously flowing HTML, GitHub `README.md` + `cmr diff`, and LinkedIn Pack caps.
   - Starter configuration & repository standards: [`config.yaml`](./config.yaml), [`career_context.example.yaml`](./career_context.example.yaml), [`.env.example`](./.env.example), [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md), [`.editorconfig`](./.editorconfig), [`.gitattributes`](./.gitattributes), [`.github/workflows/ci.yml`](./.github/workflows/ci.yml), PR template, and issue templates.

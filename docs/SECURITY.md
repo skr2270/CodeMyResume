@@ -13,7 +13,8 @@
    * `*.pem`, `*.key`, `*.p12`, `*.keystore`, `*.jks`
    * `google-services.json`, `GoogleService-Info.plist`, `*service-account*.json`
    * `id_rsa*`, `id_ed25519*`, `.npmrc`, `.pypirc`
-4. **Optional 100% Air-Gapped Mode (`Ollama`):** Users handling NDA-protected repositories can synthesize `ResumeAST` exclusively through a local Ollama daemon (`OLLAMA_BASE_URL`) with zero external API traffic.
+4. **Optional 100% Air-Gapped Mode (`Ollama`):** Users handling private local repositories can synthesize `ResumeAST` exclusively through a local Ollama daemon (`OLLAMA_BASE_URL`) with zero external API traffic.
+5. **Corporate Endpoint, DLP & NDA Compliance:** CMR must **never** be used to bypass corporate IT/MDM software approvals, Data Loss Prevention (DLP) policies, or NDA boundaries. Engineers working inside locked-down corporate environments should run CMR exclusively on personal hardware using **Hybrid / Context-Only Mode** (`manual_highlights` + `verified_stack_overrides` in `career_context.yaml` paired with any permitted personal/OSS repos)—never copying proprietary employer source code off work machines.
 
 ---
 

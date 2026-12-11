@@ -14,9 +14,9 @@ This document specifies the technical design, package structure, Pydantic v2 sch
 └──────────────────┘     └──────────────────┘     └──────────────────┘     └──────────────────┘     └──────────────────┘
 ```
 
-1. **Scanner Stage (`cmr.scanner` — Phase 1):** Runs **first** and 100% offline via `os.walk(..., topdown=True)` with immediate directory pruning (`node_modules`, `.venv`, `.git`, `build`, `dist`, `.gradle`, `.next`, `.expo`, `.turbo`, `target`, `temp/`, `vault/`, `baseline/`, `appstore-screenshots/`, `.agents/`) to discover repositories and multi-app workspaces.
+1. **Scanner Stage (`cmr.scanner` — Phase 1):** Runs **first** and 100% offline via `os.walk(..., topdown=True)` with immediate directory pruning (`node_modules`, `.venv`, `.git`, `build`, `dist`, `.gradle`, `.next`, `.expo`, `.turbo`, `target`, `temp/`, `vault/`, `baseline/`, `appstore-screenshots/`, `.agents/`) to discover repositories and multi-app workspaces. *(Optional when operating in Hybrid / Context-Only mode for NDA-protected corporate roles.)*
 2. **Parsers & Sanitizer Stage (`cmr.parsers` — Phase 1):** Deterministically inspects manifests (including npm/pnpm `workspaces` and Gradle), structural topology (microservices vs. modular monolith), deployment/infrastructure configs, **all `*.md` files**, and aggregated multi-`.git` authorship share—scrubbing IPs/tokens via `sanitizer.py` *before* caching or persisting `.cmr/scan_report.json`.
-3. **Scan-Bootstrapped Context (`cmr init-context` & `context_merger.py` — Phase 2):** Uses `.cmr/scan_report.json` to pre-populate `.cmr/career_context.yaml` + `.cmr/career_context.schema.json`. Users verify employment dates, `project_groups`, `excluded_directories`, `denied_claims`, and `non_code_impacts`.
+3. **Scan-Bootstrapped or Hybrid Context (`cmr init-context` & `context_merger.py` — Phase 2):** Uses `.cmr/scan_report.json` (when present) and/or `--from-notes` brag-doc inputs to pre-populate `.cmr/career_context.yaml` + `.cmr/career_context.schema.json`. Users verify employment dates, `project_groups`, `excluded_directories`, `denied_claims`, `non_code_impacts`, and `manual_highlights` / `verified_stack_overrides` for locked corporate roles.
 4. **Semantic Summarizer, Synthesizer & Validator (`cmr.engine` — Phase 2):** Optionally runs Map-Reduce doc chunk summarization (`engine/summarizer.py` backed by `.cmr/cache/` SHA-256 digests), merges verified telemetry with `CareerContext`, calls `llm_client.py` (with structured-output repair retries), validates every invariant in `validator.py`, and writes **`.cmr/resume_ast.json`**.
 5. **Stateless Multi-Format Exporters (`cmr.exporters` — Phase 2):** Pure renderers transforming `ResumeAST` into ATS Markdown, Two-Pass Balanced PDF, Continuous HTML, GitHub Profile `README.md`, and LinkedIn Profile Pack (`LinkedIn_Profile_Pack.md`) per [`docs/EXPORTERS_SPEC.md`](./EXPORTERS_SPEC.md).
 
@@ -218,6 +218,8 @@ class EmploymentAnchor(BaseModel):
     engagement_type: str = "Full-Time / Contract"
     mapped_project_dirs: List[str] = Field(default_factory=list)
     project_groups: Dict[str, List[str]] = Field(default_factory=dict)
+    verified_stack_overrides: List[str] = Field(default_factory=list)  # For NDA/locked corporate roles without local repo access
+    manual_highlights: List[str] = Field(default_factory=list)         # Brag-doc notes or achievements when code cannot be scanned
     non_code_impacts: List[str] = Field(default_factory=list)
     anonymize_employer: bool = False
 

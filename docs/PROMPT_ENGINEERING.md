@@ -40,8 +40,10 @@ MANDATORY RULES:
    Never label a `modular_monolith` project as "microservices".
 4. FULL-SCOPE BALANCE: Weight Tier 1A/1B architecture & deployment ownership above Tier 2 audits.
 5. STRICT STACK GROUNDING: Only emit languages/tools verified in non-forked ProjectProfiles
-   (`is_fork_or_low_authorship == false`) or `CareerContext.non_code_impacts`.
-   Never emit items listed in `CareerContext.denied_claims`.
+   (`is_fork_or_low_authorship == false`), `EmploymentAnchor.verified_stack_overrides`,
+   or `CareerContext.non_code_impacts`. Never emit items listed in `CareerContext.denied_claims`.
+   When synthesizing an unscanned NDA role (`mapped_project_dirs == []`), set `source_projects: []`
+   and rely strictly on `manual_highlights`, `verified_stack_overrides`, and `non_code_impacts`.
 6. CHRONOLOGICAL ISOLATION: Bind projects strictly to their assigned `EmploymentAnchor`.
 7. WORD BUDGET CALIBRATION: Keep resume copy proportional to `--pages` budget
    (~650-850 words total for 2 pages; ~350-450 words total for 1 page) so ReportLab
@@ -111,9 +113,9 @@ ProjectProfile (workforce-suite):
 
 Before persisting `.cmr/resume_ast.json` or calling any exporter, `validator.py` runs deterministic checks (returning **Exit Code `2`** in `--strict` mode on failure):
 
-1. **Bullet-Level Topology Guard:** Uses `ExperienceBullet.source_projects` to verify `"microservices"` never appears on a bullet sourced exclusively from `modular_monolith` projects.
-2. **Allowlist + Explicit Denylist Guard:** Checks `ResumeAST.competency_matrix` skills against verified non-forked `ProjectProfile` dependencies/infra + `CareerContext.non_code_impacts`, fails on any `CareerContext.denied_claims` leak (e.g., `Keycloak`, `Kubernetes`), and checks framework contradiction rules (`"WebGL"`/`"Three.js"` requires `three`; `"Next.js"` requires `next`).
+1. **Bullet-Level Topology Guard:** Uses `ExperienceBullet.source_projects` to verify `"microservices"` never appears on a bullet sourced exclusively from `modular_monolith` projects. Bullets from unscanned NDA roles (`source_projects == []` under an anchor with `mapped_project_dirs == []`) skip repo topology rules and validate strictly against anchor `manual_highlights`.
+2. **Allowlist + Explicit Denylist Guard:** Checks `ResumeAST.competency_matrix` skills against verified non-forked `ProjectProfile` dependencies/infra + `EmploymentAnchor.verified_stack_overrides` + `CareerContext.non_code_impacts`, fails on any `CareerContext.denied_claims` leak (e.g., `Keycloak`, `Kubernetes`), and checks framework contradiction rules (`"WebGL"`/`"Three.js"` requires `three`; `"Next.js"` requires `next`).
 3. **Chronology & Exclusion Guard:** Blocks `CareerContext.excluded_directories` and anonymized names from all `ResumeAST` fields, and enforces project-to-anchor mapping.
-4. **Metric Grounding Check:** Cross-checks numeric claims in bullets against `ProjectProfile.extracted_metrics` and `CareerContext` notes, flagging ungrounded statistics.
+4. **Metric Grounding Check:** Cross-checks numeric claims in bullets against `ProjectProfile.extracted_metrics`, `EmploymentAnchor.manual_highlights`, and `CareerContext` notes, flagging ungrounded statistics.
 5. **Secret & IP Leak Check:** Ensures zero raw server IPv4s, API tokens, JWTs, DB URIs, or `[REDACTED_*]` placeholders survive into `ResumeAST`.
 6. **LinkedIn Character-Limit Guard:** Enforces `len(headline) <= 220`, `len(about) <= 2600`, `all(len(exp.description) <= 2000)`, and `len(skills) <= 50` on `ResumeAST.linkedin`.

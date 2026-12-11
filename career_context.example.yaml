@@ -38,6 +38,20 @@ employment_anchors:
     mapped_project_dirs: ["nova-platform"]
     anonymize_employer: false
 
+  # Unscanned NDA / locked-down corporate role (runs safely on personal hardware without company code)
+  - id: enterprise_day_job
+    organization: "FinCore Enterprise Systems"
+    role_title: "Senior Backend Engineer"
+    location: "Bengaluru, India (Hybrid)"
+    start_date: "January 2022"
+    end_date: "April 2024"
+    engagement_type: "Full-Time"
+    mapped_project_dirs: []
+    verified_stack_overrides: ["Java 17", "Spring Boot", "Apache Kafka", "PostgreSQL"]
+    manual_highlights:
+      - "Engineered high-throughput ledger reconciliation service processing 50k+ daily settlements with idempotent Kafka consumers"
+    anonymize_employer: false
+
   - id: advisory_ventures
     organization: "Independent Ventures & Client Engagements"
     role_title: "Fractional CTO & Solutions Consultant"

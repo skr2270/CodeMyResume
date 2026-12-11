@@ -28,10 +28,10 @@ flowchart LR
 
 ---
 
-## Phase 2: Scan-Bootstrapped Context, Synthesis & Stateless Exporters (`v0.2.0`)
-- [ ] `cmr init-context --from-scan`: Pre-populates `.cmr/career_context.yaml` + `.cmr/career_context.schema.json` using discovered profiles, git dates, `project_groups`, and `candidate_org_hints`.
-- [ ] `src/cmr/engine/summarizer.py`, `context_merger.py` & `llm_client.py`: `.cmr/cache/` SHA-256 Map-Reduce chunk summarization + `google-genai` / Ollama / OpenAI / Anthropic client with structured JSON repair loop.
-- [ ] `src/cmr/engine/validator.py`: Bullet-level `source_projects` topology check, allowlist + `denied_claims` guard, secret/IP leak verification, metric grounding, and LinkedIn cap check.
+## Phase 2: Scan-Bootstrapped & Hybrid Context, Synthesis & Stateless Exporters (`v0.2.0`)
+- [ ] `cmr init-context`: Supports optional `--from-scan` *(discovered profiles, git dates, `project_groups`, `candidate_org_hints`)*, optional `--from-notes` *(brag doc / legacy resume import)*, and standalone hybrid templates (`manual_highlights`, `verified_stack_overrides`) + `.cmr/career_context.schema.json`.
+- [ ] `src/cmr/engine/summarizer.py`, `context_merger.py` & `llm_client.py`: Optional `.cmr/cache/` SHA-256 Map-Reduce chunk summarization + context/hybrid merger + `google-genai` / Ollama / OpenAI / Anthropic client with structured JSON repair loop.
+- [ ] `src/cmr/engine/validator.py`: Bullet-level `source_projects` topology check (plus unscanned NDA highlight grounding), allowlist (`verified_stack_overrides`) + `denied_claims` guard, secret/IP leak verification, metric grounding, and LinkedIn cap check.
 - [ ] Stateless exporters driven strictly by `ResumeAST` (`.cmr/resume_ast.json`) per `docs/EXPORTERS_SPEC.md`:
   * `markdown_exporter.py` (ATS-optimized Markdown)
   * `html_exporter.py` (Continuously flowing `@page` HTML)
@@ -45,6 +45,7 @@ flowchart LR
 ## Phase 3: Interactive TUI, Job Tailoring & Local Web Studio (`v0.3.0`)
 - [ ] Terminal UI (built with [Textual](https://textual.textualize.io/)) to inspect `scan_report.json`, configure anonymization/non-code impacts, and preview `ResumeAST`.
 - [ ] Optional `--jd <job_description.txt>` ATS keyword coverage & ranking without fabricating ungrounded skills.
+- [ ] Optional read-only public GitHub API scanner (`cmr scan --github <username>`) so users can index public/OSS repositories without cloning locally.
 - [ ] Local web preview (`cmr web`) displaying side-by-side `ResumeAST` editor and live PDF preview.
 - [ ] Multi-persona resume profiles (*Lead Full-Stack Architect*, *Distributed Systems Engineer*, *Cybersecurity & Platform Engineer*).
 

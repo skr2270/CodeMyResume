@@ -32,14 +32,14 @@ Engineers build extraordinary systems—distributed microservices, modular Graph
 * ☁️ **Deployment & Infra Detector (`parsers/infra_detector.py`):** Surfaces production DevOps ownership from `Dockerfile`, `docker-compose*.yml`, Cloud Run configs, Netlify/Vercel manifests, EAS Build configs, Android Gradle R8/NDK configs, `ecosystem.config.*` (PM2), and Nginx TLS configs.
 * 📦 **Manifest & Multi-Repo Author Telemetry (`parsers/manifest_parser.py`, `git_parser.py`):** Parses `package.json` (with `workspaces` + `devDependencies`), `pyproject.toml` (`tomllib`/`tomli`), `requirements.txt`, Gradle, Flutter, `go.mod`, `Cargo.toml`, and `composer.json`, cross-checked against aggregated child `.git` authorship so forked repos never pollute your core tech stack.
 * 📑 **Offline Full-File `.md` Parser & Mandatory Sanitizer (`parsers/doc_parser.py`, `sanitizer.py`):** Scans **100% of all `*.md` files** (case-insensitive noise filtering + size caps), extracts regex metrics and heading chunks deterministically, and scrubs server IPs (ignoring RFC 1918 and version numbers), API tokens, JWTs, and DB URIs *before* writing `.cmr/scan_report.json` or hitting `.cmr/cache/` / cloud LLMs.
-* 🧭 **Scan-Bootstrapped Career Context (`career_context.yaml`):** Run `cmr scan` first (`v0.1.0`), then `cmr init-context --from-scan` (`v0.2.0`) to generate a JSON-schema-validated `.cmr/career_context.yaml` where you confirm employment dates, group client repos (`project_groups`), configure `denied_claims` / excluded employers, and add non-code leadership impact.
+* 🧭 **Scan-Bootstrapped & Hybrid Corporate Context (`career_context.yaml`):** Run `cmr scan` first (`v0.1.0`), then `cmr init-context --from-scan` (`v0.2.0`)—or bootstrap standalone via `--from-notes`—to generate a JSON-schema-validated `.cmr/career_context.yaml`. Supports both scanned local repos and **locked/NDA corporate day jobs** (via `manual_highlights` & `verified_stack_overrides` on your personal laptop without touching company repos), `project_groups`, `denied_claims`, excluded employers, and non-code leadership impact.
 * 🛡️ **Single Source of Truth (`ResumeAST` $\rightarrow$ Exporters) & Density Calibration:** Synthesizes a validated Pydantic AST (`.cmr/resume_ast.json`) with per-bullet `source_projects` provenance using Google's XYZ formula and renders synchronized outputs:
   * **ATS Markdown** (`.md`)
   * **Two-Pass Balanced PDF** (`.pdf` via ReportLab on `A4` or `LETTER` with dynamic column headers, bundled TTF Unicode glyphs, clickable links, `KeepTogether`/`keepWithNext`, zero manual `PageBreak()`, and proportional `pdfplumber` verification targeting $\ge 88\%$ Page 1 fill)
   * **Print-Ready HTML** (`.html` continuously flowing with `@page` & `break-after: avoid` rules)
   * **GitHub Profile** (`README.md`, with `cmr diff` preview against live profiles)
   * **LinkedIn Profile Pack** (`LinkedIn_Profile_Pack.md` enforcing exact `220` / `2,600` / `2,000` / `50` platform limits)
-* 🔒 **Local & Privacy First:** Zero telemetry; `.env` and keyfiles are blocked from reading. Supports **Ollama** for 100% air-gapped inference alongside **`google-genai`**, OpenAI, and Anthropic SDKs with automatic JSON validation repair retries.
+* 🔒 **Local & Privacy First (IT/DLP Safe):** Zero telemetry; `.env` and keyfiles are blocked from reading. Supports **Ollama** for 100% air-gapped inference alongside **`google-genai`**, OpenAI, and Anthropic SDKs, and supports **Hybrid / Context-Only Mode** so enterprise engineers never need to install CLI tools on locked work laptops or export NDA repositories.
 
 ---
 
@@ -110,10 +110,13 @@ cmr scan "~/Projects" --config config.yaml
 ### 3. Bootstrap Context & Synthesize Outputs (`v0.2.0`)
 
 ```bash
-# Step 2: Bootstrap a pre-populated .cmr/career_context.yaml from the scan
+# Step 2: Bootstrap .cmr/career_context.yaml (from scan and/or personal brag-doc notes)
 cmr init-context --from-scan --config config.yaml
 
-# Step 3: Merge scan + context -> .cmr/resume_ast.json -> all formats
+# Alternative for locked-down / NDA corporate roles on a personal machine (no repo scan needed):
+# cmr init-context --from-notes ./brag_doc.md
+
+# Step 3: Merge scan (optional) + context -> .cmr/resume_ast.json -> all formats
 cmr generate --config config.yaml --output "./output" --format pdf,md,html,github,linkedin
 
 # Optional: Preview diff before overwriting an existing GitHub Profile README
