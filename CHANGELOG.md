@@ -7,7 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ## [Unreleased]
 
 ### Added
-- **Cross-Document Freshness & Integrity Pass (`2026-12-11`):**
+- **Consulting & Contract Transition Support:**
+  - Extended `RoleProgression` (`docs/ARCHITECTURE.md`, `career_context.example.yaml`) with optional `engagement_type` (`Full-Time` $\rightarrow$ `Retained Contract` transitions under one company), added `service_offerings` for independent consultants/Fractional CTO GitHub & LinkedIn CTAs (`docs/EXPORTERS_SPEC.md`), and added the *Fractional CTO & Client Capabilities Dossier* persona in `docs/ROADMAP.md`.
+- **Cross-Document Freshness & Integrity Pass (`3e889c3`):**
   - Synced `docs/PARSERS_SPEC.md` cache keys (`prompt_version`, `map_chunk_chars`), `*.ipynb` cell parsing, and full `sanitizer.py` scope (`git remote -v`, `detected_author_candidates`, `--from-notes`, `manual_highlights`, `confidential_terms`).
   - Fixed numbered list formatting & `authorship_status == "low_authorship_fork"` alignment in `docs/EXPORTERS_SPEC.md`, added `CMRConfig` in `docs/ROADMAP.md`, updated `CONTRIBUTING.md` redaction note, and standardized ongoing education milestone examples to `Expected: 2027`.
 - **Enterprise Stacks, Authorship Safeguards & Confidentiality Hardening (`73a6f6b`):**

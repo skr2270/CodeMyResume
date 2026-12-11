@@ -47,7 +47,7 @@ flowchart LR
 - [ ] Optional `--jd <job_description.txt>` ATS keyword coverage & ranking without fabricating ungrounded skills.
 - [ ] Optional read-only public GitHub API scanner (`cmr scan --github <username>`) so users can index public/OSS repositories without cloning locally.
 - [ ] Local web preview (`cmr web`) displaying side-by-side `ResumeAST` editor and live PDF preview.
-- [ ] Multi-persona resume profiles (*Lead Full-Stack Architect*, *Distributed Systems Engineer*, *Cybersecurity & Platform Engineer*).
+- [ ] Multi-persona resume profiles (*Fractional CTO & Client Capabilities Dossier*, *Lead Full-Stack Architect*, *Distributed Systems Engineer*, *Cybersecurity & Platform Engineer*).
 
 ---
 

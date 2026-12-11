@@ -14,7 +14,8 @@ All exporters in `src/cmr/exporters/` **must be pure, stateless renderers**. The
 4. **Optional Metadata, Fair-Hiring Defaults & ATS Sequence:**
    * `ResumeAST.ai_workflow_note` (when non-empty) appends concisely to the closing sentence of the Professional Summary / GitHub *About Me* / LinkedIn *About* without bloating bullet lists.
    * `ResumeAST.certifications` (when non-empty) renders as a compact single-block **CERTIFICATIONS** section cleanly below **EDUCATION** (suppressed automatically when empty).
-   * `ContactInfo.work_authorization` (when set) renders concisely on the contact subtitle line; exporters **never** emit discriminatory personal fields (DOB, photo, marital status, street address).
+   * `ResumeAST.service_offerings` (when non-empty for independent consultants/Fractional CTOs) renders cleanly as a concise **Services & Engagements** block inside GitHub `README.md` / LinkedIn *About* without turning standard ATS resumes into brochures.
+* `ContactInfo.work_authorization` (when set) renders concisely on the contact subtitle line; exporters **never** emit discriminatory personal fields (DOB, photo, marital status, street address).
 
 ---
 

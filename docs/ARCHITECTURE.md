@@ -226,6 +226,7 @@ class ProjectProfile(BaseModel):
 ```python
 class RoleProgression(BaseModel):
     role_title: str
+    engagement_type: Optional[str] = None                           # e.g., "Full-Time" -> "Retained Contract"
     start_date: str
     end_date: str = "Present"
 
@@ -269,6 +270,7 @@ class CareerContext(BaseModel):
     excluded_directories: List[str] = Field(default_factory=list)
     denied_claims: List[str] = Field(default_factory=list)
     confidential_terms: List[str] = Field(default_factory=list)
+    service_offerings: List[str] = Field(default_factory=list)        # Optional consulting/retainer services for independent practitioners
     ai_workflow_note: Optional[str] = None
     max_flagship_projects: int = 6
     employment_anchors: List[EmploymentAnchor] = Field(default_factory=list)
@@ -342,6 +344,7 @@ class ResumeAST(BaseModel):
     headline: str
     contact_line: ContactInfo
     professional_summary: str
+    service_offerings: List[str] = Field(default_factory=list)
     ai_workflow_note: Optional[str] = None
     competency_matrix: List[CompetencyCategory]     # Typed ordered list (Gemini response_schema safe)
     experiences: List[ExperienceBlock]
@@ -361,7 +364,7 @@ class ResumeAST(BaseModel):
   * Entries/paths in `CareerContext.excluded_directories` are **dropped completely** from `ResumeAST`.
   * An `EmploymentAnchor` with `anonymize_employer: true` retains its verified dates and technical highlights while deterministically replacing `organization` with `anonymized_label` (default: `"Confidential Enterprise Client"`), suppressing real org hints across all exporters.
   * Terms listed in `confidential_terms` (aliases, internal domains, codenames) are scrubbed by `sanitizer.py` to `[REDACTED_CLIENT]` **prior** to Cloud LLM synthesis.
-* **Promotions & Locked Bullets:** Nested promotions inside one company use `role_progression` rather than repeating employer blocks, and `--preserve-locked` merges prior `.cmr/resume_ast.json` entries marked `locked: true` verbatim while regenerating only new/unlocked projects.
+* **Promotions, Contract Transitions & Locked Bullets:** Nested promotions or engagement transitions inside one company (e.g., `Full-Time` $\rightarrow$ `Retained Contract`) use `role_progression` rather than repeating employer blocks, and `--preserve-locked` merges prior `.cmr/resume_ast.json` entries marked `locked: true` verbatim while regenerating only new/unlocked projects.
 * **Orphan Scanned Project Rule:** Any scanned, non-forked `ProjectProfile` neither assigned to an `EmploymentAnchor.mapped_project_dirs` nor listed in `excluded_directories` emits a `rich` console notice and routes automatically into `ResumeAST.flagship_projects` (capped at `CareerContext.max_flagship_projects`) / an `"Independent & Open-Source Projects"` group so work never vanishes silently.
 
 ### 4.2 Multi-Repo Scanner & 4-Pattern Grouping Strategy (`cmr.scanner`)

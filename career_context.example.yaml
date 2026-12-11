@@ -30,6 +30,15 @@ denied_claims:
   - "Keycloak"
   - "Kubernetes"
 
+# Optional independent practitioner / Fractional CTO service offerings (rendered on GitHub & LinkedIn Packs)
+# service_offerings:
+#   - "Fractional CTO Retainers & Architecture Reviews"
+#   - "0-to-1 Full-Stack SaaS, Web & Mobile Product Delivery"
+# Optional role_progression supports Full-Time -> Retained Contract transitions under one company header:
+# role_progression:
+#   - { role_title: "Lead Architect", engagement_type: "Contract", start_date: "Dec 2026", end_date: "Present" }
+#   - { role_title: "Lead Full-Stack Architect", engagement_type: "Full-Time", start_date: "May 2024", end_date: "Nov 2026" }
+
 ai_workflow_note: "Utilizes AI-augmented engineering workflows across architecture design, test automation, and release verification."
 
 employment_anchors:
