@@ -188,7 +188,7 @@ Inspects deployment artifacts (never reading `.env` secrets) without assuming un
 `doc_parser.py` inside `cmr.parsers` is **100% deterministic and offline** (zero LLM dependency during Phase 1 parsing). Optional LLM Map-Reduce digestion runs later via `cmr.engine.summarizer`.
 
 ### 4.1 Exhaustive Discovery & Case-Insensitive Noise Exclusion
-* Discovers **ALL `*.md` files** across every workspace tree outside `walker.py`'s pruned directories (`node_modules`, `.next`, `temp/`, `vault/`, `baseline/`, `appstore-screenshots/`, `.agents/`).
+* Discovers **ALL `*.md` files** (plus Markdown cells inside non-trivial Jupyter `*.ipynb` notebooks) across every workspace tree outside `walker.py`'s pruned directories (`node_modules`, `.next`, `temp/`, `vault/`, `baseline/`, `appstore-screenshots/`, `.agents/`).
 * Applies **case-insensitive** exclusions (`SESSION_JOURNAL.md`, `TODO.md`, `to-do.md`, `apple-review-reply*.md`) and skips oversized raw dumps exceeding `config.scanner.max_file_size_bytes` (`250 KB` default) with a warning logged.
 
 ### 4.2 Dynamic Tiering & Anti-Recency Weighting
@@ -199,7 +199,7 @@ Inspects deployment artifacts (never reading `.env` secrets) without assuming un
 ### 4.3 Full-File Scanning & Heading-Boundary Chunking
 * **100% Top-to-Bottom File Inspection:** Reads the complete content of every eligible `.md` file—never truncating after opening paragraphs.
 * **Noise Stripping & Structural Split:** Removes base64 URIs, long JSON dumps, and fenced code blocks $> 30$ lines, then extracts deterministic regex metrics (`\d+%`, `ms`, `FPS`, `$`, `₹`, migration/module/screen/test counts), `candidate_org_hints`, and Markdown heading chunks (`H1`–`H3`, ~`10,000` chars) stored in `ProjectProfile.doc_chunks`.
-* **Optional Map-Reduce (`engine/summarizer.py`):** When `cmr scan --summarize` or `cmr generate` runs, every chunk $\le 8,000$ chars passes in full; larger files run Map summarization per heading chunk and store digests in `.cmr/cache/` keyed by `(file_path, sha256(sanitized_content), model_id)`.
+* **Optional Map-Reduce (`engine/summarizer.py`):** When `cmr scan --summarize` or `cmr generate` runs, every chunk $\le 8,000$ chars passes in full; larger files run Map summarization per heading chunk and store digests in `.cmr/cache/` keyed by `(file_path, sha256(sanitized_content), model_id, prompt_version, map_chunk_chars)`.
 
 ---
 
@@ -225,8 +225,8 @@ Because multi-repo suites (`GJI/`, `RME/`, `GestureGame/`) hold `.git` inside ch
 
 ## 6. Deterministic Pre-Persistence & Pre-LLM Sanitizer (`sanitizer.py`)
 
-`sanitizer.py` scrubs **all parser strings** (`doc_parser`, `infra_detector`, `topology_detector`) *before* `.cmr/scan_report.json` or `.cmr/cache/` is saved to disk, preventing hardcoded config secrets or commented CORS IPs (e.g., `http://103.x.x.x:3000` inside server bootstrap files) from leaking:
+`sanitizer.py` scrubs **all parser strings** (`doc_parser`, `infra_detector`, `topology_detector`, and `git_parser` `git remote -v` / `detected_author_candidates`) **plus** Hybrid user inputs (`--from-notes`, `manual_highlights`, `non_code_impacts`, and `confidential_terms`) *before* `.cmr/` state persists to disk or hits Cloud LLMs:
 
-1. **Zero `.env` & Secret File Ingestion:** `.env`, `.env.*` (except `.env.example`/`.env.template`), `*.pem`, `*.key`, `*.p12`, `*.keystore`, `*.jks`, `google-services.json`, `GoogleService-Info.plist`, `*service-account*.json`, `id_rsa*`, `id_ed25519*`, `.npmrc`, `.pypirc` are never opened.
+1. **Zero `.env` & Secret File Ingestion:** `.env`, `.env.*` (only `.env.example`/`.env.template` key names strictly via `split("=", 1)[0]`), `*.pem`, `*.key`, `*.p12`, `*.keystore`, `*.jks`, `google-services.json`, `GoogleService-Info.plist`, `*service-account*.json`, `id_rsa*`, `id_ed25519*`, `.npmrc`, `.pypirc` are never opened.
 2. **Version-Safe Public IPv4 Redaction:** Validates `0–255` octets and excludes RFC 1918 (`10.x`, `172.16–31.x`, `192.168.x`), `127.0.0.1`, `0.0.0.0`, and dot-quad version/SDK strings (`v1.2.3.4`, `16.0.10`, `10.0.22621.1`) before rewriting server IPs to `[REDACTED_IP]`.
-3. **Credential & Connection URI Redaction:** Redacts API keys (`AIza...`, `sk-...`, `ghp_...`, `github_pat_...`, `AKIA...`, `xoxb-...`), JWTs (`eyJ...`), `Authorization: Bearer ...`, DB URIs (`postgres://user:pass@host`), and SSH commands (`ssh user@host`) to `[REDACTED_TOKEN]`, `[REDACTED_JWT]`, `[REDACTED_URI]`, `[REDACTED_SSH]`.
+3. **Credential, Remote Token & Alias Redaction:** Redacts API keys (`AIza...`, `sk-...`, `ghp_...`, `github_pat_...`, `AKIA...`, `xoxb-...`), embedded git HTTPS PAT URLs, JWTs (`eyJ...`), `Authorization: Bearer ...`, DB URIs (`postgres://user:pass@host`), SSH commands (`ssh user@host`), and `confidential_terms` aliases/internal hostnames to `[REDACTED_TOKEN]`, `[REDACTED_JWT]`, `[REDACTED_URI]`, `[REDACTED_SSH]`, and `[REDACTED_CLIENT]`.

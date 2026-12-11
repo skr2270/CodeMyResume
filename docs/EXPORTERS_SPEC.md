@@ -9,7 +9,7 @@ All exporters in `src/cmr/exporters/` **must be pure, stateless renderers**. The
 1. **Single Source of Truth:** `markdown_exporter.py`, `html_exporter.py`, `pdf_exporter.py`, `github_exporter.py`, and `linkedin_exporter.py` (inside `src/cmr/exporters/`) read exclusively from `ResumeAST`.
 2. **Pre-Sanitized Input Guarantee:** `validator.py` runs before any exporter executes, ensuring zero leaked IPs, API tokens, excluded directories, or `[REDACTED_*]` placeholders exist inside `ResumeAST`.
 3. **Neutral Academic & Chronological Discipline:**
-   * All exporters omit education `start_date` ("from" dates) by default per ATS best practices—rendering only `Expected` completion dates for ongoing degrees (`Expected: 2026 / 2027`) and concise graduation dates for completed degrees (`Graduated: April 2022`).
+   * All exporters omit education `start_date` ("from" dates) by default per ATS best practices—rendering only `Expected` completion dates for ongoing degrees (`Expected: 2027`) and concise graduation dates for completed degrees (`Graduated: April 2022`).
    * `experiences` always render strictly reverse-chronologically (populated and sorted in `context_merger.py`), grouping multi-role promotions inside one employer (`ExperienceBlock.role_progression`) without repeating company headers.
 4. **Optional Metadata, Fair-Hiring Defaults & ATS Sequence:**
    * `ResumeAST.ai_workflow_note` (when non-empty) appends concisely to the closing sentence of the Professional Summary / GitHub *About Me* / LinkedIn *About* without bloating bullet lists.
@@ -48,9 +48,9 @@ All exporters in `src/cmr/exporters/` **must be pure, stateless renderers**. The
 3. **Dynamic Job-Header Column Sizing:** Calculate right-column width per `ExperienceBlock` using `pdfmetrics.stringWidth(right_text, font_name, font_size) + 8.0` so long date/location headers (e.g., `"June 2019 – September 2020 | Hyderabad & Bangalore"`) never wrap their final city word onto a second orphan line.
 4. **Unicode TTF & Font-Family Registration:**
    * Bundle all four OFL/Apache TrueType weights (`Regular`, `Bold`, `Italic`, `BoldItalic` for `Inter` / `DejaVuSans`) in `src/cmr/assets/fonts/` (shipped via `[tool.setuptools.package-data]`) and bind them via `pdfmetrics.registerFontFamily(...)` so inline `<b>`/`<i>` markup inside ReportLab `Paragraph` blocks renders accurately without silently dropping to Helvetica. Provide WinAnsi sanitization if Type1 fallback mode is explicitly requested—preventing black box (`■`) glyph failures on `₹`, em-dashes, or symbols.
-* **Active Clickable Annotations:** Email (`mailto:`), LinkedIn, and GitHub header links render as ReportLab `<a href="...">` annotations verified via `pdfplumber`.
-* **ATS Sequential Reading-Order Guarantee:** Layout `Table` rows (competency matrix, job headers, education) must emit characters in strict top-to-bottom logical reading order in `pdfplumber` `page.extract_text()`—never interleaving independent column streams.
-6. **Footer Callback Isolation:** `onFirstPage` and `onLaterPages` render subtle footer text at `y <= 18 pt` (ReportLab bottom-up origin), cleanly separated below `bottomMargin = 34 pt`.
+5. **Active Clickable Annotations:** Email (`mailto:`), LinkedIn, and GitHub header links render as ReportLab `<a href="...">` annotations verified via `pdfplumber`.
+6. **ATS Sequential Reading-Order Guarantee:** Layout `Table` rows (competency matrix, job headers, education) must emit characters in strict top-to-bottom logical reading order in `pdfplumber` `page.extract_text()`—never interleaving independent column streams.
+7. **Footer Callback Isolation:** `onFirstPage` and `onLaterPages` render subtle footer text at `y <= 18 pt` (ReportLab bottom-up origin), cleanly separated below `bottomMargin = 34 pt`.
 
 ### 3.3 Two-Pass Density & Balance Calibration
 Because `ReportLab` uses bottom-up coordinates (`y = 0` at bottom) while `pdfplumber` uses **top-down coordinates (`top = 0` at top, `bottom = page.height` at bottom)**:
@@ -98,7 +98,7 @@ Because `ReportLab` uses bottom-up coordinates (`y = 0` at bottom) while `pdfplu
 ## 6. LinkedIn Profile Pack Exporter (`linkedin_exporter.py`)
 
 Consumes `ResumeAST.linkedin` (`LinkedInSection`, fallback-derived deterministically from `ResumeAST` if absent) and renders `LinkedIn_Profile_Pack.md` containing:
-1. **Cleanup Checklist:** Automated reminder list populated from `CareerContext.denied_claims`, excluded employers, and `is_fork_or_low_authorship` filtered languages so stale profile items get removed.
+1. **Cleanup Checklist:** Automated reminder list populated from `CareerContext.denied_claims`, excluded employers, and `authorship_status == "low_authorship_fork"` (`is_fork_or_low_authorship`) filtered languages so stale profile items get removed.
 2. **Profile Headline:** Enforces `len(headline) <= 220`.
 3. **About Section:** Enforces `len(about) <= 2600` (3-paragraph narrative + categorized `WHAT I BUILD & LEAD` scannable summary + `OPEN TO` + contact).
 4. **Experience Entries:** Each role description enforces `len(desc) <= 2000`.

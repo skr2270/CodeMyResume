@@ -19,7 +19,7 @@ flowchart LR
 - [x] Initial repository scaffolding, MIT `LICENSE`, `.gitignore`, `.editorconfig`, `.gitattributes`, and `.github/` CI/templates.
 - [x] Packaging metadata in `pyproject.toml` & `requirements.txt` (`src`-layout `packages.find`, `package-data`, `google-genai`, `pdfplumber`, `httpx`, Python 3.10 `tomli`, `[dev]` & `[llms]` extras).
 - [x] Complete specifications & starter templates (`PRD.md`, `ARCHITECTURE.md`, `PARSERS_SPEC.md`, `EXPORTERS_SPEC.md`, `PROMPT_ENGINEERING.md`, `SECURITY.md`, `TESTING_AND_QA.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `config.yaml`, `career_context.example.yaml`, `.env.example`).
-- [ ] Populate `src/cmr/` package skeleton, bundled TTF fonts (`src/cmr/assets/fonts/`), `tests/conftest.py`, and Pydantic v2 schemas in `src/cmr/models.py` (`ProjectProfile`, `CareerContext`, `ResumeAST`).
+- [ ] Populate `src/cmr/` package skeleton, bundled TTF fonts (`src/cmr/assets/fonts/`), `tests/conftest.py`, and Pydantic v2 schemas in `src/cmr/models.py` (`CMRConfig`, `ProjectProfile`, `CareerContext`, `ResumeAST`).
 - [ ] `src/cmr/scanner/walker.py` & `detector.py`: Pruned `os.walk` traversal, `min_source_files` significance scoring, and all 4 workspace/multi-`.git` suite patterns (plus standalone Maven/Gradle, `.sln`/`.csproj`, Terraform/Helm, and `dbt`/Jupyter roots).
 - [ ] `src/cmr/parsers/manifest_parser.py`: Workspaces-aware manifest parser + `devDependencies` + expanded `TAXONOMY_RULES` across JS/TS, Python, Java/Spring, C#/.NET, Go/Rust, IaC, and Data/ML.
 - [ ] `src/cmr/parsers/topology_detector.py` & `infra_detector.py`: Structural classifier (Nx/microservices vs. `app.module.ts` modular monolith) + Docker/Terraform/Helm/Cloud Run/EC2/PM2/Nginx/EAS detection.

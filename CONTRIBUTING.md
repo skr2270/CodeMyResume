@@ -30,7 +30,7 @@ Repository formatting rules are defined in [`.editorconfig`](./.editorconfig) an
 
 1. **Read the Design Specs First:** Check [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md), [`docs/PARSERS_SPEC.md`](./docs/PARSERS_SPEC.md), [`docs/EXPORTERS_SPEC.md`](./docs/EXPORTERS_SPEC.md), and [`docs/PROMPT_ENGINEERING.md`](./docs/PROMPT_ENGINEERING.md) so modules match `ProjectProfile`, `CareerContext`, and `ResumeAST`.
 2. **Keep Tests 100% Offline:** Unit tests in `tests/` must never require live internet calls or real LLM API keys—mock `LLMClient` responses and use `tmp_path` directory fixtures (`tests/conftest.py`).
-3. **Preserve Layer Boundaries & Redaction:** `cmr.parsers` must remain 100% offline/deterministic, and every parser output must pass through `sanitizer.py` before hitting `.cmr/` disk storage or `engine/` prompts.
+3. **Preserve Layer Boundaries & Redaction:** `cmr.parsers` must remain 100% offline/deterministic, and every parser output, `git remote -v` URL, `--from-notes` input, and `CareerContext` narrative string must pass through `sanitizer.py` before hitting `.cmr/` disk storage or `engine/` prompts.
 4. **Run Checks:**
    ```bash
    ruff check src tests
