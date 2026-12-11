@@ -38,6 +38,9 @@ Recursively scans a local projects directory deterministically offline and gener
 | `--config`, `-c` | `config.yaml` | Optional YAML override validated via `CMRConfig`. |
 | `--no-cache` | `False` | Bypass `.cmr/cache/` SHA-256 cache and re-digest all files. |
 | `--summarize` | `False` | *(Phase 2)* Run LLM Map-Reduce doc summarization via `engine/summarizer.py` after deterministic extraction (never enabled without explicit opt-in). |
+| `--branch`, `-b` | `None` | Inspect specific git branch(es) reported by `git branch -a` instead of default `git.default_branch_scope`. |
+| `--all-branches` | `False` | Enumerate `git remote -v` + `git branch -a` and include commits across all discovered local & `origin` branches. |
+| `--interactive`, `-i` | `False` | Display `git remote -v` and `git branch -a` per repo so the user can choose specific branches/remotes or scan all. |
 | `--dry-run` | `False` | With `--summarize`, print estimated token counts and cost without invoking cloud LLM APIs. |
 
 ### 3.2 `cmr init-context` *(Phase 2 — `v0.2.0`)*
@@ -46,7 +49,7 @@ Bootstraps a pre-populated `.cmr/career_context.yaml` from scan results, existin
 | Flag | Default | Description |
 | :--- | :--- | :--- |
 | `--from-scan` | `.cmr/scan_report.json` *(optional)* | If present, pre-populates project mappings, git dates, and `candidate_org_hints`. If absent, emits a standalone/hybrid template ready for manual role highlights. |
-| `--from-notes` | `None` | Optional path to a personal brag doc (`.md`/`.txt`) or legacy resume (`.md`/`.pdf`) to draft `manual_highlights` without scanning proprietary code. |
+| `--from-notes` | `None` | Optional path to a personal brag doc (`.md`/`.txt`) or legacy resume (`.md`/`.pdf`, parsed offline via `pdfplumber` and scrubbed via `sanitizer.py`) to draft `manual_highlights` without scanning proprietary code. |
 | `--output`, `-o` | `.cmr/career_context.yaml` | Destination YAML file to review and customize. |
 | `--config`, `-c` | `config.yaml` | Global defaults YAML file. |
 | `--interactive` | `False` | Prompt interactively for employment anchor bounds and excluded folders. |
@@ -72,8 +75,10 @@ Compares newly generated `README.md` against an existing file on disk or a publi
 
 | Flag | Default | Description |
 | :--- | :--- | :--- |
-| `--target`, `-t` | Required | Path to existing `README.md` or `<owner>/<repo>` GitHub target. |
+| `--target`, `-t` | Required | Path to existing `README.md`/git repo or `<owner>/<repo>` GitHub target. |
 | `--source`, `-s` | `./output/README.md` | Newly exported GitHub profile Markdown. |
+| `--branch`, `-b` | `None` | Specific branch to compare against (resolves real default branch `main`/`master` when omitted). |
+| `--all-branches` | `False` | Scan all branches returned by `git branch -a` (or GitHub API) and diff every match instead of prompting. |
 
 ### 3.5 Standard Exit Codes
 
@@ -140,6 +145,7 @@ doc_budget:
 
 git:
   min_user_commit_share_pct: 5.0
+  default_branch_scope: all     # current | local | all
 
 llm:
   provider: gemini              # gemini | ollama | openai | anthropic
@@ -190,20 +196,6 @@ employment_anchors:
     mapped_project_dirs: ["nova-platform"]
     anonymize_employer: false
 
-  # Example unscanned / NDA-protected corporate role (runs on personal laptop without company repo access)
-  - id: enterprise_day_job
-    organization: "FinCore Enterprise Systems"
-    role_title: "Senior Backend Engineer"
-    location: "Bengaluru, India (Hybrid)"
-    start_date: "January 2022"
-    end_date: "April 2024"
-    engagement_type: "Full-Time"
-    mapped_project_dirs: []
-    verified_stack_overrides: ["Java 17", "Spring Boot", "Apache Kafka", "PostgreSQL"]
-    manual_highlights:
-      - "Engineered high-throughput ledger reconciliation service processing 50k+ daily settlements with idempotent Kafka consumers"
-    anonymize_employer: false
-
   - id: advisory_ventures
     organization: "Independent Ventures & Client Engagements"
     role_title: "Fractional CTO & Solutions Consultant"
@@ -218,6 +210,21 @@ employment_anchors:
       - "Configured Google Merchant Center profiles across 4 retail stores; trained staff on digital operations"
       - "Orchestrated vendor stack: Zoho POS, PhonePe, Razorpay, Shiprocket, MyOperator, Bitespeed"
     anonymize_employer: false
+
+  # Example unscanned / NDA-protected corporate role (runs on personal laptop without company repo access)
+  - id: enterprise_day_job
+    organization: "FinCore Enterprise Systems"
+    role_title: "Senior Backend Engineer"
+    location: "Bengaluru, India (Hybrid)"
+    start_date: "January 2022"
+    end_date: "April 2024"
+    engagement_type: "Full-Time"
+    mapped_project_dirs: []
+    verified_stack_overrides: ["Java 17", "Spring Boot", "Apache Kafka", "PostgreSQL"]
+    manual_highlights:
+      - "Engineered high-throughput ledger reconciliation service processing 50k+ daily settlements with idempotent Kafka consumers"
+    anonymize_employer: false
+    # anonymize_employer: true + anonymized_label: "Confidential FinTech Client" hides real employer name while keeping impact
 
 education:
   - degree: "Master of Science (M.S.) in Computer Science"

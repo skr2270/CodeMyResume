@@ -7,7 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 ## [Unreleased]
 
 ### Added
-- **Hybrid Corporate / NDA Role Support:**
+- **Git Remote/Branch Selection, Confidentiality Semantics & Sanitizer Coverage:**
+  - Added `git remote -v` + `git branch -a` discovery and interactive/all-branch selection to both `git_parser.py` (`cmr scan`) and `cmr diff` (`main`/`master`/multi-branch API & local resolution + `GITHUB_TOKEN`), stripping embedded credentials via `sanitizer.py`.
+  - Extended `sanitizer.py` to scrub `--from-notes`, `manual_highlights`, `non_code_impacts`, and `git remote -v`; added `anonymized_label` semantics, orphan repo routing, reverse-chronological sorting, `TAXONOMY_RULES` field routing, `Tuple[str, str]` config validation, and `ai_workflow_note` / `certifications` rendering specs.
+- **Hybrid Corporate / NDA Role Support (`85e7c8a`):**
   - Added `EmploymentAnchor.manual_highlights` & `EmploymentAnchor.verified_stack_overrides` (`docs/ARCHITECTURE.md`, `career_context.example.yaml`), optional `--scan` on `cmr generate` + `--from-notes` on `cmr init-context` (`docs/PRD.md`), unscanned role validation (`docs/PROMPT_ENGINEERING.md`), `Fixture G` (`docs/TESTING_AND_QA.md`), and explicit IT/DLP/NDA boundary guidance (`docs/SECURITY.md`, `README.md`), plus Phase 3 public GitHub read-only scanning (`cmr scan --github`) in `docs/ROADMAP.md`.
 - **Pre-Implementation Specification, Hygiene & Export Contract Completion:**
   - [`docs/EXPORTERS_SPEC.md`](./docs/EXPORTERS_SPEC.md): Dedicated specification for ATS Markdown, Two-Pass ReportLab PDF (`A4`/`LETTER`, dynamic column widths, bundled TTF handling, proportional `pdfplumber` coordinates), continuously flowing HTML, GitHub `README.md` + `cmr diff`, and LinkedIn Pack caps.

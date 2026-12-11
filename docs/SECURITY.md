@@ -21,17 +21,17 @@
 ## 2. Threat Boundary & Mandatory Pre-Persistence Redaction (`sanitizer.py`)
 
 ```text
-[Local Repositories] ──> [doc_parser / infra_detector / topology_detector] ──> [sanitizer.py] ──> [.cmr/scan_report.json & .cmr/cache/ & Cloud LLM]
-   • .env BLOCKED          • Extracts *.md, infra & topology strings           • Strips server IPs,  • Only sanitized state ever leaves
-   • *.key BLOCKED                                                               JWTs, keys, URIs      parsers or hits disk cache
+[Local Repos / Notes / Git Remotes] ──> [sanitizer.py (Mandatory Redaction)] ──> [.cmr/*.json / .yaml / .cmr/cache/ & Cloud LLM]
+   • .env BLOCKED                         • Scrubs docs, infra, git remote -v,      • Zero raw IPs, tokens, or URIs
+   • *.key BLOCKED                          --from-notes & manual_highlights          ever persist or leave disk
 ```
 
-`sanitizer.py` inspects **all strings** emitted by `cmr.parsers` **before** persisting `.cmr/scan_report.json`, writing `.cmr/cache/`, or sending prompts to a cloud LLM (`google-genai`, OpenAI, Anthropic):
+`sanitizer.py` inspects **all strings** from `cmr.parsers` (`doc_parser`, `infra_detector`, `topology_detector`, and `git remote -v` URLs) **AND** user-supplied narrative inputs (`cmr init-context --from-notes`, `CareerContext.manual_highlights`, `CareerContext.non_code_impacts`) **before** persisting `.cmr/scan_report.json` / `.cmr/career_context.yaml`, writing `.cmr/cache/`, or sending prompts to a cloud LLM (`google-genai`, OpenAI, Anthropic):
 
 | Sensitive Pattern | Detection Scope & False-Positive Exclusions | Replacement Token |
 | :--- | :--- | :--- |
 | **Public IPv4 Addresses** | Valid `0–255` dotted quads excluding RFC 1918 (`10.x`, `172.16–31.x`, `192.168.x`), `127.0.0.1`, `0.0.0.0`, and semantic/SDK version strings (`v1.2.3.4`, `16.0.10`, `10.0.22621.1`). Includes commented CORS IPs in server bootstrap configs if ever read by `infra_detector`. | `[REDACTED_IP]` |
-| **API Keys & Cloud Secrets** | Google (`AIza...`), OpenAI (`sk-...`), GitHub (`ghp_...`, `github_pat_...`), AWS (`AKIA...`), Slack (`xoxb-...`), high-entropy storefront tokens | `[REDACTED_TOKEN]` |
+| **API Keys, Tokens & Auth URLs** | Google (`AIza...`), OpenAI (`sk-...`), GitHub (`ghp_...`, `github_pat_...`), AWS (`AKIA...`), Slack (`xoxb-...`), high-entropy storefront tokens, and embedded HTTPS git credentials (`https://user:token@github.com`) | `[REDACTED_TOKEN]` |
 | **JWTs & Bearer Headers** | `eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+` and `Authorization: Bearer ...` | `[REDACTED_JWT]` |
 | **Database Connection URIs** | `postgres(ql)?://[^:]+:[^@]+@`, `mongodb(\+srv)?://[^:]+:[^@]+@`, `redis(s)?://[^@]*@` | `[REDACTED_URI]` |
 | **SSH / Private Host Commands** | `ssh root@...`, `scp ...@...:` | `[REDACTED_SSH]` |
@@ -43,7 +43,7 @@
 Even after `sanitizer.py` cleans inputs, `validator.py` inspects the final `ResumeAST` (`resume_ast.json`) before any exporter runs:
 1. Fails (Exit Code `2` in `--strict` mode) if any `[REDACTED_*]` marker accidentally appears in generated resume copy.
 2. Fails if any non-local IPv4 address, bearer token, or connection string pattern matches in `ResumeAST` fields.
-3. Enforces `CareerContext.excluded_directories`, `denied_claims`, and `anonymize_employer` rules so omitted names or legacy claims never appear in outputs.
+3. Enforces `CareerContext.excluded_directories`, `denied_claims`, and `anonymize_employer` / `anonymized_label` rules so omitted names, redacted employers, or stale claims never appear in outputs (`excluded_directories` omits the entry entirely; `anonymize_employer: true` preserves achievements under `anonymized_label` while stripping the real company name).
 
 ---
 

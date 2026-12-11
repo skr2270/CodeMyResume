@@ -106,6 +106,9 @@ CodeMyResume/
 Validated configuration schema supporting precedence (`CLI flags > workspace config.yaml > packaged defaults`):
 
 ```python
+from typing import Dict, List, Literal, Optional, Tuple
+from pydantic import BaseModel, Field
+
 class ScannerConfig(BaseModel):
     ignore_dirs: List[str] = Field(default_factory=list)
     exclude_doc_files: List[str] = Field(default_factory=list)
@@ -121,6 +124,7 @@ class DocBudgetConfig(BaseModel):
 
 class GitConfig(BaseModel):
     min_user_commit_share_pct: float = 5.0
+    default_branch_scope: Literal["current", "local", "all"] = "all"
 
 class LLMConfig(BaseModel):
     provider: Literal["gemini", "ollama", "openai", "anthropic"] = "gemini"
@@ -143,15 +147,12 @@ class CMRConfig(BaseModel):
     git: GitConfig = Field(default_factory=GitConfig)
     llm: LLMConfig = Field(default_factory=LLMConfig)
     pdf: PDFConfig = Field(default_factory=PDFConfig)
-    taxonomy_overrides: Dict[str, List[str]] = Field(default_factory=dict)
+    taxonomy_overrides: Dict[str, Tuple[str, str]] = Field(default_factory=dict)
 ```
 
 ### 3.1 `ProjectProfile` (Raw Extracted Repository Truth)
 
 ```python
-from typing import Dict, List, Literal, Optional
-from pydantic import BaseModel, Field
-
 TopologyType = Literal[
     "distributed_microservices",
     "modular_monolith",
@@ -181,6 +182,8 @@ class ProjectProfile(BaseModel):
     # Multi-repo & manifest discovery
     workspace_repos_scanned: List[str] = Field(default_factory=list)
     manifest_paths: List[str] = Field(default_factory=list)
+    remote_urls: List[str] = Field(default_factory=list)      # Sanitized via sanitizer.py
+    branches_scanned: List[str] = Field(default_factory=list)
 
     # Aggregated authorship & dates (from git_parser across all child .git roots)
     is_fork_or_low_authorship: bool = False
@@ -222,6 +225,7 @@ class EmploymentAnchor(BaseModel):
     manual_highlights: List[str] = Field(default_factory=list)         # Brag-doc notes or achievements when code cannot be scanned
     non_code_impacts: List[str] = Field(default_factory=list)
     anonymize_employer: bool = False
+    anonymized_label: Optional[str] = None                          # e.g., "Confidential FinTech Client" (vs excluded_directories which drops completely)
 
 class EducationEntry(BaseModel):
     degree: str
@@ -323,7 +327,16 @@ class ResumeAST(BaseModel):
 
 ---
 
-## 4. Multi-Repo Scanner & Workspace Grouping Strategy (`cmr.scanner`)
+## 4. Context Merging & Multi-Repo Grouping Rules (`context_merger.py` & `cmr.scanner`)
+
+### 4.1 `context_merger.py` Resolution & Ordering Semantics
+* **Reverse-Chronological Experience Sorting:** Regardless of the order in `career_context.yaml`, `context_merger.py` sorts `experiences` strictly reverse-chronologically (`end_date == "Present"` first, then descending `end_date` / `start_date`).
+* **Employer Confidentiality Semantics (`anonymize_employer` vs. `excluded_directories`):**
+  * Entries/paths in `CareerContext.excluded_directories` are **dropped completely** from `ResumeAST`.
+  * An `EmploymentAnchor` with `anonymize_employer: true` retains its verified dates and technical highlights while deterministically replacing `organization` with `anonymized_label` (default: `"Confidential Enterprise Client"`), suppressing real org hints across all exporters.
+* **Orphan Scanned Project Rule:** Any scanned, non-forked `ProjectProfile` neither assigned to an `EmploymentAnchor.mapped_project_dirs` nor listed in `excluded_directories` emits a `rich` console notice and routes automatically into `ResumeAST.flagship_projects` (capped at `CareerContext.max_flagship_projects`) / an `"Independent & Open-Source Projects"` group so work never vanishes silently.
+
+### 4.2 Multi-Repo Scanner & 4-Pattern Grouping Strategy (`cmr.scanner`)
 
 To handle every real-world developer layout without fragmenting full-stack products:
 

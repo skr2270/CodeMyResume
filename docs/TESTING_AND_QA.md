@@ -11,9 +11,9 @@ Shared offline `tmp_path` builders and mocked `LLMClient` fixtures live in `test
 | Test Suite | Scope | Network / LLM Required? |
 | :--- | :--- | :--- |
 | **`tests/test_scanner.py`** | Top-down directory pruning (`walker.py`), skipping `node_modules`/`.venv`/`.next`/`vault/temp/`, and all 4 suite-grouping patterns (`detector.py`). | **No** (`tmp_path` fixtures) |
-| **`tests/test_parsers.py`** | `manifest_parser.py` (Python 3.10 `tomli`, `workspaces`, `devDependencies`, `TAXONOMY_RULES`, Gradle), `topology_detector.py`, `infra_detector.py`, `doc_parser.py` (case-insensitive exclusions, full-file heading chunking), `git_parser.py` (multi-`.git` aggregation & `< 5%` fork filtering), and `sanitizer.py`. | **No** (mocked git/docs) |
-| **`tests/test_engine.py`** | `summarizer.py` cache hits, `context_merger.py` (`project_groups`, excluded dirs), `llm_client.py` repair loop, and `validator.py` gates. | **No** (mocked `LLMClient`) |
-| **`tests/test_exporters.py`** | Pure stateless rendering of golden `ResumeAST` fixtures into ATS Markdown, HTML, Two-Pass ReportLab PDF (`A4` & `LETTER`), GitHub README, and LinkedIn Pack. | **No** |
+| **`tests/test_parsers.py`** | `manifest_parser.py` (Python 3.10 `tomli`, `workspaces`, `devDependencies`, `TAXONOMY_RULES` field routing), `topology_detector.py`, `infra_detector.py`, `doc_parser.py` (case-insensitive exclusions, full-file heading chunking), `git_parser.py` (`git remote -v` + `git branch -a` selection & `< 5%` per-repo fork filtering), and `sanitizer.py`. | **No** (mocked git/docs) |
+| **`tests/test_engine.py`** | `summarizer.py` cache hits, `context_merger.py` (`project_groups`, `anonymize_employer`, reverse-chronology sort, orphan repo routing, excluded dirs), `llm_client.py` repair loop, and `validator.py` gates. | **No** (mocked `LLMClient`) |
+| **`tests/test_exporters.py`** | Pure stateless rendering of golden `ResumeAST` fixtures into ATS Markdown, HTML, Two-Pass ReportLab PDF (`A4` & `LETTER`), GitHub README + `cmr diff` (`main`/`master`/local branch resolution), and LinkedIn Pack. | **No** |
 
 ---
 
@@ -29,9 +29,9 @@ Shared offline `tmp_path` builders and mocked `LLMClient` fixtures live in `test
 * **Fixture G (`hybrid_nda_corporate_role`):** Missing or empty `scan_report.json` alongside a `CareerContext` anchor with `mapped_project_dirs: []`, `manual_highlights`, and `verified_stack_overrides: ["Java 17", "Spring Boot", "Apache Kafka"]` $\rightarrow$ `context_merger.py` + `validator.py` allow `Spring Boot` & `Apache Kafka` inside `ResumeAST` while continuing to reject `denied_claims` (`Kubernetes`).
 
 ### 2.2 Secret & IP Redaction Gate (`sanitizer.py`)
-* Given inputs containing `ssh root@103.160.106.186`, `AIzaSyDummyApiKey123`, `postgres://admin:secret@db.internal:5432/prod`, alongside `0.0.0.0`, `127.0.0.1`, `192.168.1.10`, version `16.0.10`, Windows build `10.0.22621.1`, an `.env` sibling file, and `.env.example` containing `DB_PASS=devsecret123`:
+* Given inputs containing `ssh root@103.160.106.186`, `AIzaSyDummyApiKey123`, `postgres://admin:secret@db.internal:5432/prod`, tokenized git remote URL `https://ghp_secret123@github.com/org/repo.git`, brag-doc `--from-notes` / `manual_highlights` containing a pasted private IP, alongside `0.0.0.0`, `127.0.0.1`, `192.168.1.10`, version `16.0.10`, Windows build `10.0.22621.1`, an `.env` sibling file, and `.env.example` containing `DB_PASS=devsecret123`:
   * `.env` is never opened (verified via spy/mock), and `.env.example` extracts only the `DB_PASS` key name without ingesting `devsecret123`.
-  * Public IP/key/URI strings become `[REDACTED_*]`, while RFC 1918, `0.0.0.0`, `127.0.0.1`, and version strings remain intact.
+  * Public IP/key/URI/git-token strings become `[REDACTED_*]` across parser outputs, `git remote -v`, and user brag-doc notes, while RFC 1918, `0.0.0.0`, `127.0.0.1`, and version strings remain intact.
 
 ### 2.3 PDF Layout & Density Gate (`pdfplumber` Assertions)
 Using **`pdfplumber`'s top-down coordinate system** (`char["top"]` / `char["bottom"]` from top edge `0` down to `page.height`), excluding the running footer band (`char["top"] >= page.height - bottom_margin + 4.0`):

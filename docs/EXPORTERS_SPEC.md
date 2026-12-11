@@ -8,7 +8,12 @@ All exporters in `src/cmr/exporters/` **must be pure, stateless renderers**. The
 
 1. **Single Source of Truth:** `markdown_exporter.py`, `html_exporter.py`, `pdf_exporter.py`, `github_exporter.py`, and `linkedin_exporter.py` (inside `src/cmr/exporters/`) read exclusively from `ResumeAST`.
 2. **Pre-Sanitized Input Guarantee:** `validator.py` runs before any exporter executes, ensuring zero leaked IPs, API tokens, excluded directories, or `[REDACTED_*]` placeholders exist inside `ResumeAST`.
-3. **Neutral Academic Rendering (No Education "From" Dates):** All exporters omit education `start_date` ("from" dates) by default per ATS best practices—rendering only `Expected` completion dates for ongoing degrees (`Expected: 2026 / 2027`) and concise graduation dates for completed degrees (`Graduated: April 2022`).
+3. **Neutral Academic & Chronological Discipline:**
+   * All exporters omit education `start_date` ("from" dates) by default per ATS best practices—rendering only `Expected` completion dates for ongoing degrees (`Expected: 2026 / 2027`) and concise graduation dates for completed degrees (`Graduated: April 2022`).
+   * `experiences` always render strictly reverse-chronologically (populated and sorted in `context_merger.py`).
+4. **Optional Metadata Rendering (`ai_workflow_note` & `certifications`):**
+   * `ResumeAST.ai_workflow_note` (when non-empty) appends concisely to the closing sentence of the Professional Summary / GitHub *About Me* / LinkedIn *About* without bloating bullet lists.
+   * `ResumeAST.certifications` (when non-empty) renders as a compact single-block **CERTIFICATIONS** section cleanly below **EDUCATION** (suppressed automatically when empty).
 
 ---
 
@@ -82,7 +87,9 @@ Because `ReportLab` uses bottom-up coordinates (`y = 0` at bottom) while `pdfplu
   * Executive technical summary + Markdown competency matrix table (`Category | Core Stack`).
   * **Flagship Engineering Highlights:** Renders `ResumeAST.flagship_projects` with `tagline`, `architecture_summary`, badge/code stack tags, and `repo_url` hyperlinks.
   * **Recent Impact & Education:** Compact summary of verified roles and academic timeline.
-* **`cmr diff --target <PATH_OR_OWNER/REPO>`:** Computes a colored unified diff (`rich`) between `./output/README.md` and either a local file path or public GitHub `raw` `README.md` fetched via `httpx` before overwriting.
+* **`cmr diff --target <PATH_OR_OWNER/REPO>`:** Computes a colored unified diff (`rich`) against existing documentation before overwriting:
+  * **Local Repo Target:** If `--target` points to a local file/repo (e.g., `../skr2270` or `../skr2270/README.md`), executes `git remote -v` and `git branch -a` to inspect all remotes and branches. When multiple branches exist, prompts the user interactively to pick a branch or diff across **all** branches (`--branch <name>` or `--all-branches` skips the prompt cleanly for scripts/CI).
+  * **Remote GitHub Slug Target (`<owner>/<repo>`):** Queries GitHub API (`https://api.github.com/repos/<owner>/<repo>/branches`, using optional `GITHUB_TOKEN` from `.env`) to discover the repo's real default branch (`main` vs. `master`) and available branches—preventing hardcoded-branch `404` failures (e.g., repos using `master`) and letting the user select a specific branch or compare all branches via `httpx`.
 
 ---
 

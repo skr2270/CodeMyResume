@@ -100,6 +100,17 @@ TAXONOMY_RULES = {
 }
 ```
 
+### 1.3 `TAXONOMY_RULES` Domain $\rightarrow$ `ProjectProfile` Field Routing
+Matched normalized skill names route deterministically from their canonical taxonomy domain into `ProjectProfile`:
+
+| Taxonomy Domain | Destination Field on `ProjectProfile` |
+| :--- | :--- |
+| `"Languages"` | Merged with source LOC extension weights into `languages` |
+| `"Databases & Data"` | `databases` *(sorted & deduplicated)* |
+| `"Testing & QA"` | `testing_tools` *(sorted & deduplicated)* |
+| `"DevOps, Cloud & Deploy"` | `deployment_targets` *(merged with `infra_detector.py`)* |
+| All other application/runtime domains (`"Backend & Distributed"`, `"Full-Stack & Mobile"`, `"Document Intelligence"`, `"Computer Vision"`, `"Machine Learning & AI"`, `"Security & Compliance"`) | `frameworks` *(preserving full domain mapping for `ResumeAST.competency_matrix`)* |
+
 ---
 
 ## 2. Structural Topology Detector (`topology_detector.py`)
@@ -146,13 +157,17 @@ Inspects deployment artifacts (never reading `.env` secrets) without assuming un
 
 ---
 
-## 5. Multi-Repo Git Telemetry & Fork Exclusion (`git_parser.py`)
+## 5. Multi-Repo Git Telemetry, Branch Selection & Fork Exclusion (`git_parser.py`)
 
-Because multi-repo suites (`GJI/`, `RME/`, `GestureGame/`) hold `.git` inside child directories rather than at the suite root:
+Because multi-repo suites (`GJI/`, `RME/`, `GestureGame/`) hold `.git` inside child directories rather than at the suite root, and key feature work often lives across multiple branches or remotes:
 1. **Child `.git` Enumeration & Parallel Collection:** Discovers all `.git` directories inside `ProjectProfile.root_path` and collects per-repo telemetry cleanly using bounded `ThreadPoolExecutor` workers (sorting output paths deterministically).
-2. **Author Attribution:** Matches `git shortlog -s -e --all` case-insensitively against `CareerContext.git_author_emails` (including GitHub `*@users.noreply.github.com` aliases) and git config `user.email`.
-3. **Per-Repo Fork Filtering BEFORE Aggregation *(Critical)*:** Evaluates `user_commit_share_pct < min_user_commit_share_pct` (`5.0%`) **independently on each child `.git` repo before merging** into the parent `ProjectProfile`. Sub-repos failing this threshold are marked forked/excluded so a large embedded upstream fork (e.g., `12,000` upstream commits) cannot drag an authored sibling repo's aggregate commit share below `5%`.
-4. **Edge-Case & Language Weight Rules:** Gracefully skips newly initialized 0-commit repos, detached HEADs, and missing `git` binaries. Language weights (`ProjectProfile.languages: Dict[str, float]`) sum to `100.0%` by counting non-minified source lines per extension (excluding `*.min.js`, lockfiles, `node_modules`, build artifacts) across non-forked repos.
+2. **Remote & Branch Inspection (`git remote -v` + `git branch -a`):**
+   * Runs `git remote -v` to detect `origin` vs `upstream` remotes and stores scrubbed `remote_urls` (passing through `sanitizer.py` first to strip any embedded HTTPS PAT tokens or private IPs/SSH hosts).
+   * Runs `git branch -a` to enumerate all local and remote-tracking branches (`main`, `master`, `develop`, `remotes/origin/*`, excluding third-party `upstream/*` noise unless explicitly selected).
+   * **Interactive vs Default Mode:** With `--interactive` on `cmr scan`, displays discovered remotes and branches so the user can choose specific branch(es) or scan **all** of them; in default non-interactive mode, respects `config.git.default_branch_scope` (`"all"` scans local + `origin/*` refs, or override via `--branch` / `--all-branches`).
+3. **Author Attribution:** Matches `git shortlog -s -e` across the selected branch scope case-insensitively against `CareerContext.git_author_emails` (including GitHub `*@users.noreply.github.com` aliases) and git config `user.email`.
+4. **Per-Repo Fork Filtering BEFORE Aggregation *(Critical)*:** Evaluates `user_commit_share_pct < min_user_commit_share_pct` (`5.0%`) **independently on each child `.git` repo before merging** into the parent `ProjectProfile`. Sub-repos failing this threshold are marked forked/excluded so a large embedded upstream fork (e.g., `12,000` upstream commits) cannot drag an authored sibling repo's aggregate commit share below `5%`.
+5. **Edge-Case & Language Weight Rules:** Gracefully skips newly initialized 0-commit repos, detached HEADs, and missing `git` binaries. Language weights (`ProjectProfile.languages: Dict[str, float]`) sum to `100.0%` by counting non-minified source lines per extension (excluding `*.min.js`, lockfiles, `node_modules`, build artifacts) across non-forked repos.
 
 ---
 

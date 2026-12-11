@@ -38,6 +38,21 @@ employment_anchors:
     mapped_project_dirs: ["nova-platform"]
     anonymize_employer: false
 
+  - id: advisory_ventures
+    organization: "Independent Ventures & Client Engagements"
+    role_title: "Fractional CTO & Solutions Consultant"
+    location: "Austin, TX"
+    start_date: "May 2024"
+    end_date: "Present"
+    engagement_type: "Consulting"
+    mapped_project_dirs: ["commerce-app", "pdf-logistics", "workforce-suite", "cv-arcade"]
+    project_groups:
+      "Apex Retail Group": ["commerce-app", "pdf-logistics"]
+    non_code_impacts:
+      - "Configured Google Merchant Center profiles across 4 retail stores; trained staff on digital operations"
+      - "Integrated POS, payment gateway, and shipping APIs while coordinating agency and paid-media deliverables"
+    anonymize_employer: false
+
   # Unscanned NDA / locked-down corporate role (runs safely on personal hardware without company code)
   - id: enterprise_day_job
     organization: "FinCore Enterprise Systems"
@@ -51,21 +66,7 @@ employment_anchors:
     manual_highlights:
       - "Engineered high-throughput ledger reconciliation service processing 50k+ daily settlements with idempotent Kafka consumers"
     anonymize_employer: false
-
-  - id: advisory_ventures
-    organization: "Independent Ventures & Client Engagements"
-    role_title: "Fractional CTO & Solutions Consultant"
-    location: "Austin, TX"
-    start_date: "May 2024"
-    end_date: "Present"
-    engagement_type: "Consulting"
-    mapped_project_dirs: ["commerce-app", "pdf-logistics", "workforce-suite", "cv-arcade"]
-    project_groups:
-      "Apex Retail Group": ["commerce-app", "pdf-logistics"]
-    non_code_impacts:
-      - "Configured Google Merchant Center profiles across 4 retail stores; trained store teams on digital operations"
-      - "Integrated POS, payment gateway, and shipping APIs while coordinating agency and paid-media deliverables"
-    anonymize_employer: false
+    # Set anonymize_employer: true + anonymized_label: "Confidential FinTech Client" to keep bullets while hiding employer name
 
 education:
   - degree: "Master of Science (M.S.) in Computer Science"

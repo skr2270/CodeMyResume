@@ -57,6 +57,7 @@ doc_budget:
 
 git:
   min_user_commit_share_pct: 5.0
+  default_branch_scope: all     # current | local | all (local + origin remotes)
 
 llm:
   provider: gemini              # gemini | ollama | openai | anthropic
